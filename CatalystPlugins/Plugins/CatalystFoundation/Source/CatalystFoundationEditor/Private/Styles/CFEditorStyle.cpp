@@ -46,6 +46,8 @@ void FCFEditorStyle::Register()
 	const FVector2D Icon16(16.f, 16.f);
 	const FVector2D Icon64(64.f, 64.f);
 
+	Style->Set(TEXT("Catalyst.Toolbar"), MakeSvgBrush(TEXT("Icons/cfButtonIcon"), Icon16));
+
 	// Example icons for UCFModelAsset
 	Style->Set(TEXT("ClassIcon.UCFModelAsset"),      static_cast<FSlateBrush*>(MakeSvgBrush(TEXT("Icons/Model"), Icon16)));
 	Style->Set(TEXT("ClassThumbnail.UCFModelAsset"), static_cast<FSlateBrush*>(MakeSvgBrush(TEXT("Icons/Model"), Icon64)));
