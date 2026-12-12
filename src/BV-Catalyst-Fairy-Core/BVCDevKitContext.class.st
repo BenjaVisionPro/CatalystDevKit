@@ -57,6 +57,11 @@ BVCDevKitContext >> configureChat: aChat forRole: aRoleName [
 ]
 
 { #category : 'accessing' }
+BVCDevKitContext >> defaultProjectNames [
+	^ #('CatalystDevKit' 'CatalystTheme' 'CatalystFoundation' 'CatalystRuntime' 'CatalystConnect' 'CatalystProcess' 'catalyst-inventory' 'catalyst-users' 'catalyst-simulator' 'catalyst-groups')
+]
+
+{ #category : 'accessing' }
 BVCDevKitContext >> details [
 	^ { 'Image' -> Smalltalk imageFile basename.
 		'Platform' -> Smalltalk version.
@@ -139,9 +144,7 @@ BVCDevKitContext >> isDocumentReference: aReference under: aRepositoryRoot [
 
 { #category : 'accessing' }
 BVCDevKitContext >> isProjectName: aName [
-	^ (aName beginsWith: 'Catalyst')
-		or: [ #('catalyst-users' 'catalyst-inventory' 'catalyst-groups' 'catalyst-simulator')
-				includes: aName ]
+	^ self projectNames includes: aName
 ]
 
 { #category : 'accessing' }
@@ -152,8 +155,32 @@ BVCDevKitContext >> knowledgeBase [
 ]
 
 { #category : 'accessing' }
+BVCDevKitContext >> projectNames [
+	"A custom BVC loader can declare the documentation subset before starting GT."
+
+	| names |
+	names := Smalltalk os environment
+			at: 'BVC_DOCUMENT_PROJECTS'
+			ifAbsent: [ ^ self defaultProjectNames ].
+	^ (names findTokens: ',') collect: [ :each | each trimBoth ]
+]
+
+{ #category : 'accessing' }
 BVCDevKitContext >> repositories [
-	^ (IceRepository registry
-		select: [ :repository | self isProjectName: repository name ])
-		asSortedCollection: [ :left :right | left name < right name ]
+	^ self repositoriesFor: self projectNames among: IceRepository registry
+]
+
+{ #category : 'accessing' }
+BVCDevKitContext >> repositoriesFor: names among: registered [
+	| groups available |
+	groups := registered groupedBy: [ :each | each name asLowercase ].
+	available := registered
+			select: [ :repo |
+				| root |
+				(names includes: repo name)
+					and: [ (groups at: repo name asLowercase) size = 1
+							and: [ root := repo repositoryDirectory.
+								root notNil
+									and: [ root isDirectory and: [ self isDocumentReference: root under: root ] ] ] ] ].
+	^ available asSortedCollection: [ :left :right | left name < right name ]
 ]

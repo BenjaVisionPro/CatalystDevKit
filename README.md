@@ -1,5 +1,23 @@
 # Catalyst DevKit
 
+Open **BenjaVision Catalyst DevKit** in Lepiter and choose a worked example in
+**Catalyst task guide**. Read **Catalyst working rules** and **Catalyst framework
+ownership** before editing. For execution and lifecycle questions follow the
+link to the separate Catalyst Runtime book.
+
+## Select project documentation
+
+The reader uses the Catalyst entries in the bundled BVC projects set. With
+a custom set, pass the exact comma-separated names in `BVC_DOCUMENT_PROJECTS`
+to the GT process at launch. This replaces the default selection. Keep
+CatalystDevKit available for the book. A name must match one registered local
+checkout. Missing directories, ambiguous names and linked roots are excluded.
+Check `BVCDevKitContext new repositories` and open a project-relative Markdown
+path such as `catalyst-users/README.md`. An unavailable game host requires its
+own checkout, plugin lock and test receipts. Keep host paths outside the reader.
+
+## Scope
+
 Catalyst DevKit gives developers a local, inspectable environment for building
 Catalyst applications and multiplayer game backends in Smalltalk. You can work
 with live objects, run services, explore process models, and debug behaviour in

@@ -298,6 +298,25 @@ BVCFairyExamples >> emptyToolsUseRoleDefaults [
 ]
 
 { #category : 'examples' }
+BVCFairyExamples >> explicitProjectSelection [
+	<gtExample>
+	| context repo |
+	context := BVCDevKitContext new.
+	repo := BVCDevKit iceRepository.
+	self
+		assert: (context repositoriesFor: {repo name} among: {repo}) asArray
+		equals: {repo}.
+	self
+		assert: (context
+				repositoriesFor: {repo name}
+				among: {repo.
+						repo}) isEmpty.
+	self assert: (context repositoriesFor: {repo name} among: #()) isEmpty.
+	self assert: (context repositoriesFor: #('Missing') among: {repo}) isEmpty.
+	^ repo
+]
+
+{ #category : 'examples' }
 BVCFairyExamples >> explorerRequest [
 	<gtExample>
 	^ GtLStartAgentRequest new
@@ -589,18 +608,20 @@ BVCFairyExamples >> registeredServiceDocuments [
 	<gtExample>
 	| context |
 	context := BVCDevKitContext new.
-	self assert: (context isProjectName: 'catalyst-unrelated') not.
+	self assert: (context defaultProjectNames includes: 'CatalystUnrelated') not.
+	self assert: (context defaultProjectNames includes: 'catalyst-unrelated') not.
 	#('catalyst-users' 'catalyst-inventory' 'catalyst-groups' 'catalyst-simulator')
 		do: [ :name |
-			self assert: (context isProjectName: name).
-			(IceRepository registry anySatisfy: [ :each | each name = name ])
-				ifTrue: [ | path reference |
-					path := name , '/README.md'.
-					reference := context documentReferenceFor: path.
-					self assert: reference notNil.
-					self assert: (context documentPathFor: reference) equals: path.
-					self
-						assert: (context documentReferenceFor: name , '/../CatalystDevKit/README.md') isNil ] ].
+			self assert: (context defaultProjectNames includes: name).
+			(context isProjectName: name)
+				ifTrue: [ (IceRepository registry anySatisfy: [ :each | each name = name ])
+						ifTrue: [ | path reference |
+							path := name , '/README.md'.
+							reference := context documentReferenceFor: path.
+							self assert: reference notNil.
+							self assert: (context documentPathFor: reference) equals: path.
+							self
+								assert: (context documentReferenceFor: name , '/../CatalystDevKit/README.md') isNil ] ] ].
 	^ context repositories
 ]
 
