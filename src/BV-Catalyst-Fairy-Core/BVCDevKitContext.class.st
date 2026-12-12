@@ -138,6 +138,13 @@ BVCDevKitContext >> isDocumentReference: aReference under: aRepositoryRoot [
 ]
 
 { #category : 'accessing' }
+BVCDevKitContext >> isProjectName: aName [
+	^ (aName beginsWith: 'Catalyst')
+		or: [ #('catalyst-users' 'catalyst-inventory' 'catalyst-groups' 'catalyst-simulator')
+				includes: aName ]
+]
+
+{ #category : 'accessing' }
 BVCDevKitContext >> knowledgeBase [
 	^ LeDatabasesRegistry defaultLogicalDatabase
 		databaseWithID: '731asfxqhyhdr96k6wo9yxnzv'
@@ -146,7 +153,7 @@ BVCDevKitContext >> knowledgeBase [
 
 { #category : 'accessing' }
 BVCDevKitContext >> repositories [
-	^ (IceRepository registry select: [ :repository |
-		repository name beginsWith: 'Catalyst' ])
-			asSortedCollection: [ :left :right | left name < right name ]
+	^ (IceRepository registry
+		select: [ :repository | self isProjectName: repository name ])
+		asSortedCollection: [ :left :right | left name < right name ]
 ]

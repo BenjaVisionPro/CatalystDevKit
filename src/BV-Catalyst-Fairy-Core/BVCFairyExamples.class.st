@@ -585,6 +585,26 @@ BVCFairyExamples >> readRuntimeReleasePlan [
 ]
 
 { #category : 'examples' }
+BVCFairyExamples >> registeredServiceDocuments [
+	<gtExample>
+	| context |
+	context := BVCDevKitContext new.
+	self assert: (context isProjectName: 'catalyst-unrelated') not.
+	#('catalyst-users' 'catalyst-inventory' 'catalyst-groups' 'catalyst-simulator')
+		do: [ :name |
+			self assert: (context isProjectName: name).
+			(IceRepository registry anySatisfy: [ :each | each name = name ])
+				ifTrue: [ | path reference |
+					path := name , '/README.md'.
+					reference := context documentReferenceFor: path.
+					self assert: reference notNil.
+					self assert: (context documentPathFor: reference) equals: path.
+					self
+						assert: (context documentReferenceFor: name , '/../CatalystDevKit/README.md') isNil ] ].
+	^ context repositories
+]
+
+{ #category : 'examples' }
 BVCFairyExamples >> runtimeDocumentDirectory [
 	<gtExample>
 	| call result |
