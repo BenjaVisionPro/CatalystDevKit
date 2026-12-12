@@ -1,0 +1,301 @@
+{
+	"__schema" : "4.1",
+	"__type" : "page",
+	"children" : {
+		"__type" : "snippets",
+		"items" : [
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:29.170695+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:29.170695+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "Ik2HoYYCTn2FoyZtFQbmSA=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## Start with a question\nFind the behaviour in {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}. Read {{gtPage:Catalyst working rules|db=731asfxqhyhdr96k6wo9yxnzv}} and the scoped instructions for the owner. For each change, name the caller, the value crossing the boundary, who may change it, the rule that applies and a check that would fail if the rule were broken. Record the revision, platform, result and remaining gaps.\n\nRun the example below to discover the registered service projects. Open a README with a project-relative reference such as `catalyst-inventory/README.md`. The workspace guide in `docs/README.md` covers repositories and hosts outside the image. Compare checkout revisions with `scripts/repos.sh status --json` before interpreting a result."
+			},
+			{
+				"__type" : "exampleSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.202904+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.202904+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "QTv9CaQzQbK8TI75QUtlEw=="
+				},
+				"exampleSelector" : "registeredServiceDocuments",
+				"previewHeight" : 200,
+				"previewShowSelector" : "gtViewsFor:",
+				"exampleBehaviorName" : "BVCFairyExamples",
+				"codeExpanded" : true,
+				"previewExpanded" : false,
+				"noCode" : false
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.209726+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.209726+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "S9LNIEB0TaiP93Glhq2PYA=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## A resource is missing from FirstPlanet\nStart with ThatGame58 and the Inventory service. Trace a signed-in subject from Users through the Gateway to CGInventoryService. Inspect TGCInventoryProfileSession and the mounted Magritte view. If the service returns the correct stacks but paging stays empty, check revision delivery and view refresh before changing storage. Gear owns equipment behaviour.\n\nRun ThatGame.Inventory.ActiveGateway on FirstPlanet with the paged fixture. Check all pages, selection, reload and sign-out. For native GT integration use CCNativeMcpLease with one independent Runtime owner through cleanup. Wait outside GT for the completion marker before inspecting results. Verify workers, queues, buffers and restored registries. Check movement and release separately using the inherited controls."
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.213944+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.213944+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "ckFjuxPsR3O0p1pljtTxpQ=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## A message arrives but a change is missing\nInspect {{gtPage:Catalyst Runtime|db=760mc3rkot5pkhueq2jxjz5gt}} for routing, execution and transaction boundaries. Check CatalystConnect conformance against the target profile. A successful QUIC exchange alone proves neither permission nor commit. For a membership query check the Users disclosure decision before Groups policy. Exercise an unauthorised caller and verify that it receives no private value. Keep historical protocol fixtures scoped to their recorded versions."
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.216256+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.216256+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "59qImnelQBKVSu/Qng6+sw=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## A model or tool behaves differently across platforms\nStart with the model description in Foundation and compare generated values before changing a Magritte renderer. Inspect Atelier composition and Theme roles for GT appearance. Check a portable description independently of its GT view. For a Process timer, trace BPMN semantics to the execution environment, then test the Runtime handoff separately. For a DevKit discovery issue, compare the registered names with the example above. Label Web and native platform results by the environment actually exercised."
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.218555+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.218555+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "4wvvGbhgQUeq/vDWhq2K3Q=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## Terrain or living objects appear in the wrong place\nTrace a terrain sample through the Landform plugin in VPPTest58. Verify the installed plugin receipt and coordinate frame. Compare Simulator acceptance and projection revisions before changing ecosystem meshes or species policy. Reject stale proposals at the acceptance boundary and confirm a presentation change leaves accepted state unchanged.\n\nLandformExamples demonstrates user workflows. LandformLab holds research. TGCGameplayProof isolates integration. Check their own receipts and authored planets. Qualify the DevKit CatalystPlugins host separately. ThatGame60/TGUE6 remains experimental."
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.22155+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:37:30.22155+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "jpTkw9usQEO196m6fC2YaQ=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## An Unreal package cannot load\nCheck the ThatGame58 project path and plugin locks with `Tools/build.py --check-only`. Use `Tools/content.py verify` for the locked artwork. Compare the exact package path and case against the staging source. TGCAssetStaging receives marketplace content. Prepare a separate local candidate, verify dependencies and test loading before adopting it with editors closed. Keep the previous release, authored work and package identities intact. Keep payloads, receipts and machine paths off GitHub."
+			}
+		]
+	},
+	"createEmail" : {
+		"__type" : "email",
+		"emailString" : "<unknown>"
+	},
+	"createTime" : {
+		"__type" : "time",
+		"time" : {
+			"__type" : "dateAndTime",
+			"dateAndTimeString" : "2026-12-12T11:36:29.517255+11:00"
+		}
+	},
+	"editEmail" : {
+		"__type" : "email",
+		"emailString" : "<unknown>"
+	},
+	"editTime" : {
+		"__type" : "time",
+		"time" : {
+			"__type" : "dateAndTime",
+			"dateAndTimeString" : "2026-12-12T11:36:29.517255+11:00"
+		}
+	},
+	"pageType" : {
+		"__type" : "namedPage",
+		"title" : "Catalyst task guide"
+	},
+	"uid" : {
+		"__type" : "uuid",
+		"uuid" : "ecaade97-7c83-42e9-8b25-6625479a8156"
+	}
+}

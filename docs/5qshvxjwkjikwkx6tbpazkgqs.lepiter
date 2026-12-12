@@ -18,7 +18,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.477Z"
+						"dateAndTimeString": "2026-10-17T03:55:32.477+00:00"
 					}
 				},
 				"editEmail": {
@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.498Z"
+						"dateAndTimeString": "2026-12-12T11:37:43.391994+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "## Framework ownership\nThis index records framework/package identities and platform scope for developers and agents. Start with {{gtPage:Catalyst working rules|db=731asfxqhyhdr96k6wo9yxnzv}}. Read the framework contract and inspect loaded source and existing checks before changing behavior. These names identify ownership in the running system; they are not filesystem destinations. Use this DevKit's GT Git or Iceberg project objects for an explicitly requested source publication step."
+				"string": "## Framework ownership\nThis index records framework/package identities and platform scope for developers and agents. Start with {{gtPage:Catalyst working rules|db=731asfxqhyhdr96k6wo9yxnzv}}. Read the framework contract and inspect loaded source and existing checks before changing behavior. These names identify ownership in the running system; they are not filesystem destinations."
 			},
 			{
 				"__type": "textSnippet",
@@ -55,7 +55,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-10-17T03:55:32.499+00:00"
 					}
 				},
 				"editEmail": {
@@ -66,7 +66,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-12-12T11:37:42.701647+11:00"
 					}
 				},
 				"uid": {
@@ -76,7 +76,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "| Framework | Source owner | Platform and current status |\n|---|---|---|\n| Runtime | CatalystRuntime, BVC-Runtime-* packages | GemStone 4.x reference; GT/Pharo release work now. {{gtPage:Catalyst Runtime|db=760mc3rkot5pkhueq2jxjz5gt}} |\n| Foundation models, configuration and Magritte | CatalystFoundation | Shared model/configuration responsibilities have portable boundaries; concrete GT presentation is GT-only. Existing architecture/extension documents remain pending their book replacement. |\n| Atelier and composition | CatalystFoundation | GT editing and presentation; Process owns BPMN-specific semantics. |\n| Motion and Physics | CatalystFoundation, BVC-Motion-* and BVC-Physics-* | Active GT/Pharo UI frameworks. CatalystMotion and CatalystPhysics repos are future extraction destinations. |\n| Process | CatalystProcess | BPMN semantics and execution-environment contracts; Runtime owns execution infrastructure. Older design/runtime paths remain pending a separate review. |\n| Theme | CatalystTheme | GT/Pharo appearance roles and presentation integration. |\n| DevKit and Barry | CatalystDevKit | GT development integration, common guidance and this ownership index. No separate Runtime engine. |\n| Connect | CatalystConnect reference; CatalystConnectCPP and CatalystConnectSwift implementations; CatalystConnectPlugin Unreal adapter | GemStone and GT/Pharo reference over Runtime; canonical protocol/conformance backlog in CatalystConnect. Implementation is pending. |\n| Connect protocol and compatibility | CatalystConnect/protocol and conformance; old DevKit BV-Catalyst-Connect-Core is a Store compatibility dependency | No ZeroMQ or QUIC in active Connect. Preserve old DevKit compatibility until Store is migrated; it is not the CATP reference. |\n| Users, Ground, Currency and other infant components | Current experiments; final component ownership remains to be established | Deferred Runtime consumers. Preserve intent and useful source; do not expand them while Runtime matures. |\n| Web | CatalystWeb | Early implementation; supported direction remains to be established. |"
+				"string": "| Framework | Source owner | Platform and current status |\n|---|---|---|\n| Runtime | CatalystRuntime, BVC-Runtime-* packages | GemStone 4.x reference; GT/Pharo release work now. {{gtPage:Catalyst Runtime|db=760mc3rkot5pkhueq2jxjz5gt}} |\n| Foundation models, configuration and Magritte | CatalystFoundation | Shared model/configuration responsibilities have portable boundaries; concrete GT presentation is GT-only. Existing architecture/extension documents remain pending their book replacement. |\n| Atelier and composition | CatalystFoundation | GT editing and presentation; Process owns BPMN-specific semantics. |\n| Motion and Physics | CatalystFoundation, BVC-Motion-* and BVC-Physics-* | Active GT/Pharo UI frameworks. CatalystMotion and CatalystPhysics repos are future extraction destinations. |\n| Process | CatalystProcess | BPMN semantics and execution-environment contracts; Runtime owns execution infrastructure. Older design/runtime paths remain pending a separate review. |\n| Theme | CatalystTheme | GT/Pharo appearance roles and presentation integration. |\n| DevKit and Barry | CatalystDevKit | GT development integration, common guidance and this ownership index. No separate Runtime engine. |\n| Connect | CatalystConnect, Swift and Unreal adapters | Quinn QUIC delivers bounded messages. Runtime owns execution and transactions. Preserve frozen CATP and Store compatibility separately. |\n| Users and Groups | catalyst-users and catalyst-groups | Users owns identity and disclosure. Groups owns membership and governance and must respect personal disclosure decisions. |\n| Inventory and Gear | catalyst-inventory and Unreal adapter | Inventory owns carried state for the verified subject. Gear owns equipment behaviour. The adapter presents authorised values. |\n| Simulation and ecosystems | catalyst-simulator, ecosystem providers and UE plugins | Simulation owns time and state acceptance. Ecosystems supply species and habitat behaviour. The generic UE adapter owns shared budgets and interpolation. |\n| Landform | Landform UE plugin | Terrain evaluation uses immutable worker data. Keep editor objects and ecosystem decisions outside evaluation. |\n| Products and tests | ThatGame58 and VPPTest58 | FirstPlanet is the canonical game check. VPPTest58 qualifies plugin integration independently. ThatGame60/TGUE6 is experimental. |\n| Web | CatalystWeb | Early implementation; supported direction remains to be established. |"
 			},
 			{
 				"__type": "textSnippet",
@@ -92,7 +92,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-10-17T03:55:32.499+00:00"
 					}
 				},
 				"editEmail": {
@@ -103,7 +103,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-12-12T11:37:43.31446+11:00"
 					}
 				},
 				"uid": {
@@ -113,7 +113,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "## Using the index\nA task should carry the owning framework/package identity, relevant contract references, the complete bounded change and its acceptance checks. Source edits are made in the image; publication through GT Git or Iceberg is a separate user-authorized step. Explorer investigates existing paths; Maintainer changes loaded code in the identified framework; Barry reviews the result against the contract and checks. The obsolete BV-Catalyst-Runtime-* packages in DevKit are retired; use CatalystRuntime for Runtime engine source. Other experiments and component pages are retained pending their separate replacement and must not be used as evidence of completed capabilities.\n\nConnect's prototype starts processing from socket events driving a SharedQueue. Its contract must identify connection/queue ownership, event ordering, backpressure, transaction boundaries and the handoff into Runtime. A generic second dispatcher is not required merely for platform symmetry."
+				"string": "## Using the index\nA task should carry the owning framework/package identity, relevant contract references, the complete bounded change and its acceptance checks. Edit GT-managed Smalltalk through the live image. Follow the workspace publication rules and preserve pending image work. Explorer investigates existing paths; Maintainer changes loaded code in the identified framework; Barry reviews the result against the contract and checks. The obsolete BV-Catalyst-Runtime-* packages in DevKit are retired; use CatalystRuntime for Runtime engine source. Other experiments and component pages are retained pending their separate replacement and must not be used as evidence of completed capabilities."
 			},
 			{
 				"__type": "textSnippet",
@@ -129,7 +129,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-10-17T03:55:32.499+00:00"
 					}
 				},
 				"editEmail": {
@@ -140,7 +140,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+						"dateAndTimeString": "2026-12-12T11:37:43.38364+11:00"
 					}
 				},
 				"uid": {
@@ -150,7 +150,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "## Documentation authority\nShared principles live on Catalyst working rules. Each framework owns its detailed contracts, implementation map, examples and gaps beside its source. Runtime's book is registered separately from the DevKit book. Keep historical reviews and baselines explicitly historical; do not silently treat a document titled current as current evidence. Existing Word and Markdown material remains in place for this P0 increment. Follow the Runtime book for its current entry point."
+				"string": "## Documentation authority\nShared principles live on Catalyst working rules. Each framework owns its detailed contracts, implementation map, examples and gaps beside its source. Runtime's book is registered separately from the DevKit book. Keep historical reviews and baselines explicitly historical; do not silently treat a document titled current as current evidence. Use the task guide from the DevKit home page to find worked checks."
 			}
 		]
 	},
@@ -162,7 +162,7 @@
 		"__type": "time",
 		"time": {
 			"__type": "dateAndTime",
-			"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+			"dateAndTimeString": "2026-10-17T03:55:32.499+00:00"
 		}
 	},
 	"editEmail": {
@@ -173,7 +173,7 @@
 		"__type": "time",
 		"time": {
 			"__type": "dateAndTime",
-			"dateAndTimeString": "2026-10-17T03:55:32.499Z"
+			"dateAndTimeString": "2026-10-17T03:55:32.499+00:00"
 		}
 	},
 	"pageType": {

@@ -18,7 +18,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.501Z"
+						"dateAndTimeString": "2026-10-17T03:55:32.501+00:00"
 					}
 				},
 				"editEmail": {
@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-10-17T03:55:32.501Z"
+						"dateAndTimeString": "2026-12-12T11:37:43.399936+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "## Development contracts\nStart with {{gtPage:Catalyst working rules|db=731asfxqhyhdr96k6wo9yxnzv}} and {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}. Open {{gtPage:Catalyst Runtime|db=731asfxqhyhdr96k6wo9yxnzv}} for the gateway to Runtime's current book. The other component pages are retained drafts pending source-grounded replacement; their presence is not evidence of completed capabilities."
+				"string": "## Start a Catalyst task\nOpen {{gtPage:Catalyst task guide|db=731asfxqhyhdr96k6wo9yxnzv}} for worked examples and checks. Read {{gtPage:Catalyst working rules|db=731asfxqhyhdr96k6wo9yxnzv}} and {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}} before editing. Follow {{gtPage:Catalyst Runtime|db=760mc3rkot5pkhueq2jxjz5gt}} for Runtime. Older component sketches below record design intent. Verify claims against the owner and its current tests."
 			},
 			{
 				"__type": "textSnippet",
