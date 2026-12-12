@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T10:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:11.269681+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "A persona is the identity a person presents in a specific context."
+				"string": "**Historical design.** Users owns identity and disclosure. Start with catalyst-users and check the configured capability before exposing a value. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nA persona is the identity a person presents in a specific context."
 			},
 			{
 				"__type": "textSnippet",
@@ -335,7 +335,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "It gives applications a clean way to ask, \u201cWho is this person here?\u201d without losing the deeper link to the real person where the system is allowed to know it."
+				"string": "It gives applications a clean way to ask, “Who is this person here?” without losing the deeper link to the real person where the system is allowed to know it."
 			},
 			{
 				"__type": "textSnippet",

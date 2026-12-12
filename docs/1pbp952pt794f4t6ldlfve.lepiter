@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-16T15:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:11.214498+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Endpoints are the application-facing API for sending and receiving Catalyst Connect messages."
+				"string": "**Historical design.** For current delivery and conformance, start with CatalystConnect and the Quinn profile. Treat BVCP and earlier transport sketches as historical. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nEndpoints are the application-facing API for sending and receiving Catalyst Connect messages."
 			},
 			{
 				"__type": "textSnippet",

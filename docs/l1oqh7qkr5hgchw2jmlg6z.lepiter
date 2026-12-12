@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T10:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:11.276732+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Relationships are living histories with direction, roles, context, and values that change on independent timelines."
+				"string": "**Historical design.** Users owns identity and disclosure. Start with catalyst-users and check the configured capability before exposing a value. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nRelationships are living histories with direction, roles, context, and values that change on independent timelines."
 			},
 			{
 				"__type": "textSnippet",

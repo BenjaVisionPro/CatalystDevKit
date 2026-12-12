@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-16T15:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:07.358297+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "BVCP over UDP adds datagram-oriented transport while keeping the same slice boundaries."
+				"string": "**Historical design.** For current delivery and conformance, start with CatalystConnect and the Quinn profile. Treat BVCP and earlier transport sketches as historical. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nBVCP over UDP adds datagram-oriented transport while keeping the same slice boundaries."
 			},
 			{
 				"__type": "textSnippet",

@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T10:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:20.012611+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Invitations are workflows for proposing, accepting, rejecting, revoking, or expiring group relationships."
+				"string": "**Historical design.** Groups owns membership and governance. Check catalyst-groups and preserve Users disclosure decisions. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nInvitations are workflows for proposing, accepting, rejecting, revoking, or expiring group relationships."
 			},
 			{
 				"__type": "textSnippet",

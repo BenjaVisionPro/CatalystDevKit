@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T10:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:11.282062+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Catalyst Groups models collective identity, membership relationships, invitations, hierarchies, communication, and shared resources."
+				"string": "**Historical design.** Groups owns membership and governance. Check catalyst-groups and preserve Users disclosure decisions. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nCatalyst Groups models collective identity, membership relationships, invitations, hierarchies, communication, and shared resources."
 			},
 			{
 				"__type": "textSnippet",

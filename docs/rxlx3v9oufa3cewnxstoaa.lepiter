@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-14T16:30:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:36.234691+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Catalyst Currency gives projects a safe vocabulary for balances, value movement, and in-world economies."
+				"string": "**Historical design.** This proposal does not establish an active repository or supported interface. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nCatalyst Currency gives projects a safe vocabulary for balances, value movement, and in-world economies."
 			},
 			{
 				"__type": "textSnippet",

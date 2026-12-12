@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T12:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:36.243771+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Catalyst Model gives projects a consistent place for durable domain models, ownership, catalogues, and long-lived application state."
+				"string": "**Historical design.** This proposal does not establish an active repository or supported interface. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nCatalyst Model gives projects a consistent place for durable domain models, ownership, catalogues, and long-lived application state."
 			},
 			{
 				"__type": "textSnippet",

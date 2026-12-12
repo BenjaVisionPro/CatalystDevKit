@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T10:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:11.225299+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Catalyst People models real people, personas, roles, relationships, and verified identity without confusing humans with accounts or bots."
+				"string": "**Historical design.** Users owns identity and disclosure. Start with catalyst-users and check the configured capability before exposing a value. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nCatalyst People models real people, personas, roles, relationships, and verified identity without confusing humans with accounts or bots."
 			},
 			{
 				"__type": "textSnippet",

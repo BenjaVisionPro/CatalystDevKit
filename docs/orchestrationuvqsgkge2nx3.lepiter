@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-19T12:00:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:31.534853+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Orchestration is the normal service that moves observed topology toward configured intent."
+				"string": "**Historical design.** Start in the separate {{gtPage:Catalyst Runtime|db=760mc3rkot5pkhueq2jxjz5gt}} book and check the CatalystRuntime implementation. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nOrchestration is the normal service that moves observed topology toward configured intent."
 			},
 			{
 				"__type": "textSnippet",
@@ -113,7 +113,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Orchestration is Runtime\u2019s reconciliation loop. It observes, plans, schedules, and confirms completion from later topology evidence."
+				"string": "Orchestration is Runtime’s reconciliation loop. It observes, plans, schedules, and confirms completion from later topology evidence."
 			},
 			{
 				"__type": "textSnippet",

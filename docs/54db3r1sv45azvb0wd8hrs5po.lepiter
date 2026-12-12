@@ -265,6 +265,197 @@
 					"__type" : "textStyle"
 				},
 				"string" : "## An Unreal package cannot load\nCheck the ThatGame58 project path and plugin locks with `Tools/build.py --check-only`. Use `Tools/content.py verify` for the locked artwork. Compare the exact package path and case against the staging source. TGCAssetStaging receives marketplace content. Prepare a separate local candidate, verify dependencies and test loading before adopting it with editors closed. Keep the previous release, authored work and package identities intact. Keep payloads, receipts and machine paths off GitHub."
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.733326+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.733326+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "T/dr31XpSseAgCXT9g2vww=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## When can Users report success?\nInspect CUUsersObjectApplication>>bindingFor: and the configured create-user work. The binding requires a transaction. Completion waits for commit and finalisation, and this operation disallows conflict replay. Run the example below. It checks the configured capability and completion policy. Check durable persistence independently."
+			},
+			{
+				"__type" : "exampleSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.861755+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.861755+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "RHdnduaEQqONAgQXMHVemw=="
+				},
+				"exampleSelector" : "testConfiguredBindingRetainsUsersTransactionAndCapabilityContracts",
+				"previewHeight" : 200,
+				"previewShowSelector" : "gtViewsFor:",
+				"exampleBehaviorName" : "CUUsersConnectExamples",
+				"codeExpanded" : true,
+				"previewExpanded" : false,
+				"noCode" : false
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.876205+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.876205+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "sUkhPFqCT06bgs7kUKCwjg=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## Why did playback restart at halfway?\nOpen CFMotionTimeline in Foundation’s BVC-Motion packages. The separate Motion repository reserves a future destination. At 100 ms in this two-cycle example the cycle restarts at zero and overall playback reaches one half. Use playbackProgress for a whole-track indicator and progress for a repeating cycle."
+			},
+			{
+				"__type" : "exampleSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.903011+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:03.903011+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "aYSk9qYFTt+jyduDqDorKw=="
+				},
+				"exampleSelector" : "finiteTimelineRepeatCountsTotalCyclesAndEndsAtTheDestination",
+				"previewHeight" : 200,
+				"previewShowSelector" : "gtViewsFor:",
+				"exampleBehaviorName" : "CFMotionValueExamples",
+				"codeExpanded" : true,
+				"previewExpanded" : false,
+				"noCode" : false
+			},
+			{
+				"__type" : "textSnippet",
+				"children" : {
+					"__type" : "snippets",
+					"items" : [ ]
+				},
+				"createEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"createTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:04.511506+11:00"
+					}
+				},
+				"editEmail" : {
+					"__type" : "email",
+					"emailString" : "<unknown>"
+				},
+				"editTime" : {
+					"__type" : "time",
+					"time" : {
+						"__type" : "dateAndTime",
+						"dateAndTimeString" : "2026-12-12T11:47:04.511506+11:00"
+					}
+				},
+				"uid" : {
+					"__type" : "uid",
+					"uidString" : "7DcaFKugQ4SktaR7LDQEVw=="
+				},
+				"paragraphStyle" : {
+					"__type" : "textStyle"
+				},
+				"string" : "## Where does an optional Planet tab belong?\nCheck the actual host receipt first. For ThatGame58 compare Tools/plugins.json with the installed Landform and Ecosystem plugin builds. Landform supplies a generic Planet extension. Ecosystem registers the optional tab. Test with and without that provider in a disposable host, check that Planet still works in both configurations and leave authored planets unsaved.\n\nFor Inventory and Gear, inspect CIInventoryService, CGInventoryService and CGInventoryEncounter. Change the component source before rebuilding the staged sibling plugin. Check its receipt against the game lock. A local edit to a staged copy will disappear on the next install."
 			}
 		]
 	},

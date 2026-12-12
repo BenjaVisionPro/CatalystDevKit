@@ -29,7 +29,7 @@
 					"__type": "time",
 					"time": {
 						"__type": "dateAndTime",
-						"dateAndTimeString": "2026-05-16T15:10:00+10:00"
+						"dateAndTimeString": "2026-12-12T11:46:07.297354+11:00"
 					}
 				},
 				"uid": {
@@ -39,7 +39,7 @@
 				"paragraphStyle": {
 					"__type": "textStyle"
 				},
-				"string": "Catalyst Connect is the Catalyst communication component for realtime, observable, purpose-fit distributed systems."
+				"string": "**Historical design.** For current delivery and conformance, start with CatalystConnect and the Quinn profile. Treat BVCP and earlier transport sketches as historical. See {{gtPage:Catalyst framework ownership|db=731asfxqhyhdr96k6wo9yxnzv}}.\n\nCatalyst Connect is the Catalyst communication component for realtime, observable, purpose-fit distributed systems."
 			},
 			{
 				"__type": "textSnippet",
