@@ -7,7 +7,9 @@ Class {
 
 { #category : 'accessing' }
 BVCDevKitWorld class >> defaultTitle [
-	^ 'BenjaVision Catalyst DevKit'
+	^ OSPlatform current environment
+		at: 'BVC_PROJECT_NAME'
+		ifAbsent: [ 'BenjaVision Catalyst DevKit' ]
 ]
 
 { #category : 'initialization' }

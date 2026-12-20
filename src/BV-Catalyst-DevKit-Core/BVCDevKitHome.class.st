@@ -25,22 +25,18 @@ BVCDevKitHome >> collectHomeSectionStencils [
 
 { #category : 'building' }
 BVCDevKitHome >> createVersionLabel [
-	^ BrButton new 
-		label: 'BVC DevKit ', GtImage instance version versionString; 
-		beSmallSize;
-		aptitude: (BrGlamorousButtonWithLabelAptitude new + (BrGlamorousButtonExteriorAptitude new borderPaint: Color transparent; backgroundPaint: Color transparent));
-		margin: (BlInsets all: 5);
-		constraintsDo: [ :c | c linear horizontal alignRight ];
+	^ super createVersionLabel
 		action: [ :button | 
 			| database startPage |
-			database := LeDatabasesRegistry default currentLoadedDefaultLogicalDatabase 
-				databaseNamed: 'BenjaVision Catalyst DevKit'.
+			database := LeDatabasesRegistry default currentLoadedDefaultLogicalDatabase
+					databaseNamed: 'BenjaVision Catalyst DevKit'.
 			startPage := database pageNamed: 'About BVC DevKit'.
-			GtWorldUtility 
+			GtWorldUtility
 				showSpaceWithTitle: startPage title
-				inPagerWith: [ startPage
-					asLepiterPagePhlowTool asElementDo: [ :e | e ] ] asStencil
-				from: button ]
+				inPagerWith: [ startPage asLepiterPagePhlowTool asElementDo: [ :e | e ] ]
+						asStencil
+				from: button ];
+		yourself
 ]
 
 { #category : 'building' }
@@ -55,4 +51,9 @@ BVCDevKitHome >> getStartedSection [
 BVCDevKitHome >> initialize [
 	super initialize.
 	self addChildFirst: self backgroundIcon
+]
+
+{ #category : 'accessing' }
+BVCDevKitHome >> versionLabelText [
+	^ 'BenjaVision Catalyst ' , GtImage instance version versionString
 ]
