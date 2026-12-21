@@ -10,6 +10,9 @@ bool FCFControllerButtonTest::RunTest(const FString&)
     TestEqual(TEXT("PlayStation shows the cross"),
         SCFControllerButton::GlyphFor(EKeys::Gamepad_FaceButton_Bottom, ECFControllerPlatform::PlayStation).ToString(),
         FString(TEXT("×")));
+    TestEqual(TEXT("Options uses the menu icon"),
+        SCFControllerButton::GlyphFor(EKeys::Gamepad_Special_Right, ECFControllerPlatform::PlayStation).ToString(),
+        FString(TEXT("≡")));
     TestEqual(TEXT("Xbox shows A"),
         SCFControllerButton::GlyphFor(EKeys::Gamepad_FaceButton_Bottom, ECFControllerPlatform::Xbox).ToString(),
         FString(TEXT("A")));

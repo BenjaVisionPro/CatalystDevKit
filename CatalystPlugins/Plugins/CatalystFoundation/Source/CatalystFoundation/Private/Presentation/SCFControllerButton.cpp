@@ -132,7 +132,8 @@ FText SCFControllerButton::GlyphFor(const FKey& Key, ECFControllerPlatform Platf
         {EKeys::Gamepad_LeftTrigger, TEXT("L2"), TEXT("LT")},
         {EKeys::Gamepad_RightTrigger, TEXT("R2"), TEXT("RT")},
         {EKeys::Gamepad_LeftThumbstick, TEXT("L3"), TEXT("LS")},
-        {EKeys::Gamepad_RightThumbstick, TEXT("R3"), TEXT("RS")}
+        {EKeys::Gamepad_RightThumbstick, TEXT("R3"), TEXT("RS")},
+        {EKeys::Gamepad_Special_Right, TEXT("≡"), TEXT("≡")}
     };
     for (const auto& Entry : Glyphs)
     {
