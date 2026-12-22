@@ -38,7 +38,7 @@ BVCHomeMultiCardGetStartedSection >> catalystRuntimesCard [
 	<gtSectionCard>
 	<gtExample>
 	^ GtHomeCard explicit
-		priority: 50;
+		priority: 20;
 		stencil: [ CRRuntimeCardWidget homeCardFor: self ]
 ]
 
@@ -79,7 +79,6 @@ BVCHomeMultiCardGetStartedSection >> sectionTitle [
 
 { #category : 'as yet unclassified' }
 BVCHomeMultiCardGetStartedSection >> unrealProjectCard [
-	<gtSectionCard>
 	<gtExample>
 	
 	^ GtHomeCard explicit
