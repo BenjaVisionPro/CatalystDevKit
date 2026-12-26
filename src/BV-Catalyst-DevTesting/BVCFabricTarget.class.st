@@ -1,0 +1,275 @@
+Class {
+	#name : 'BVCFabricTarget',
+	#superclass : 'Object',
+	#instVars : [
+		'name',
+		'project',
+		'configuration',
+		'report'
+	],
+	#classVars : [
+		'Lock',
+		'Targets'
+	],
+	#category : 'BV-Catalyst-DevTesting',
+	#package : 'BV-Catalyst-DevTesting'
+}
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> addGemStone: label project: folder configuration: file [
+	^ self addProfile: (Dictionary new at: 'kind' put: 'GemStone'; at: 'name' put: label;
+		at: 'project' put: folder; at: 'configuration' put: file; yourself)
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> addProfile: settings [
+	| target |
+	target := self new initializeFrom: settings.
+	^ self lock critical: [ | file |
+		file := self directory / 'targets' / (target name , '.json').
+		(file exists or: [ self targets anySatisfy: [ :other |
+			other name asLowercase = target name asLowercase or: [
+				target isLocal not and: [ other project = target project ] ] ] ])
+			ifTrue: [ self error: 'Fabric name or GemStone project already registered' ].
+		target isLocal ifFalse: [ target deploymentConfiguration ].
+		file writeStreamDo: [ :out | STONJSON put: settings onStream: out ].
+		Targets at: target name put: target.
+		target ]
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> createLocal: label [
+	^ self addProfile: (Dictionary new at: 'kind' put: 'GT'; at: 'name' put: label; yourself)
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> directory [
+	^ FileLocator imageDirectory asFileReference parent / 'config' / 'DevTesting'
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> install [
+	| loaded |
+	loaded := Dictionary new.
+	(self directory / 'targets') ensureCreateDirectory files do: [ :file | | target |
+		file extension = 'json' ifTrue: [
+			target := self new initializeFrom: (STONJSON fromString: file contents).
+			(target name = file basenameWithoutExtension and: [ (loaded includesKey: target name) not ])
+				ifFalse: [ self error: 'Ambiguous Fabric profile' ].
+			loaded at: target name put: target ] ].
+	Targets := loaded.
+	Targets at: 'DevTesting' ifAbsent: [ self createLocal: 'DevTesting' ].
+	^ self targets
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> lock [
+	^ Lock ifNil: [ Lock := Mutex new ]
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> settings [
+	^ BVCDevTesting new directory: self directory; yourself
+]
+
+{ #category : 'profiles' }
+BVCFabricTarget class >> targets [
+	^ (Targets ifNil: [ Dictionary new ]) values asArray sorted: [ :a :b | a name < b name ]
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> checkpoint: partitions [
+	| file previous next snapshot |
+	file := self storeFile.
+	next := file withExtension: 'pending'.
+	previous := file withExtension: 'previous'.
+	snapshot := STON toString: {1. name. partitions}.
+	(STON fromString: snapshot) third keys asSet = partitions keys asSet
+		ifFalse: [ self error: 'Local snapshot did not round trip' ].
+	next ensureDelete.
+	next writeStreamDo: [ :stream | stream nextPutAll: snapshot ].
+	file isFile ifTrue: [ previous ensureDelete. file moveTo: previous ].
+	next moveTo: self storeFile
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> configurationPath [
+	^ configuration fullName
+]
+
+{ #category : 'deployment' }
+BVCFabricTarget >> console [
+	self isLocal ifTrue: [ self error: 'GemStone project required' ].
+	(project / 'config' / 'bvc' / 'bvc_defaults') isFile ifFalse: [ self error: 'Missing BVC project configuration' ].
+	^ CFabricDeploymentConsole new
+		project: project executable: (self class settings profile at: 'bvc'); yourself
+]
+
+{ #category : 'deployment' }
+BVCFabricTarget >> deploy [
+	"Only apply the reviewed configuration to a stopped, provisioned Stone."
+	^ self class lock critical: [ | console placement accepted |
+		placement := CFabricPlacement from: self deploymentConfiguration.
+		console := self console.
+		console requireStopped.
+		report := nil.
+		accepted := console run: {'runtime'. 'configure'. CFabricHostContract runtimeName. configuration fullName}.
+		report := console start.
+		report := console awaitPlacement: placement version: (accepted at: 'configurationVersion') timeoutMillis: 45000 ]
+]
+
+{ #category : 'deployment' }
+BVCFabricTarget >> deploymentConfiguration [
+	| config |
+	self console.
+	configuration isFile ifFalse: [ self error: 'Choose a prepared Runtime STON configuration' ].
+	config := CRRuntimeConfigurationCodec fromString: configuration contents.
+	CFabricPlacement from: config.
+	config validate isValid ifFalse: [ self error: 'Invalid Fabric deployment configuration' ].
+	^ config
+]
+
+{ #category : 'views' }
+BVCFabricTarget >> details [
+	| details |
+	details := OrderedCollection with: {'Fabric'. name} with: {'Host'. self kind} with: {'Status'. self state}.
+	self isLocal ifTrue: [
+		details add: {'Gateway'. self class settings profile at: 'bind'};
+			add: {'Local store'. self storeFile fullName}.
+		self host ifNotNil: [ :h |
+			h runtime configuration services do: [ :service |
+				details add: {service label. service serviceClass name} ] ] ]
+	ifFalse: [
+		details add: {'BVC project'. project fullName}; add: {'Configuration'. self configurationPath};
+			add: {'Runtime'. CFabricHostContract runtimeName}.
+		report ifNotNil: [
+			details add: {'Version'. report at: 'configurationVersion'}.
+			(report at: 'workers') do: [ :worker | | process |
+				process := worker at: 'process'.
+				(process at: 'live') ifTrue: [
+					(worker at: 'services') do: [ :service |
+						details add: {service at: 'identifier'. (service at: 'state'), ' · PID ', (process at: 'pid') asString} ] ] ] ] ].
+	^ details
+]
+
+{ #category : 'views' }
+BVCFabricTarget >> gtFabricFor: view [
+	<gtView>
+	^ view columnedList title: 'Fabric'; priority: 1;
+		items: [ self details ];
+		column: 'Property' text: #first;
+		column: 'Value' text: [ :row | row second asString ];
+		yourself
+]
+
+{ #category : 'lifecycle' }
+BVCFabricTarget >> host [
+	| active |
+	active := CFabricLocalHost activeHost.
+	^ ((active isKindOf: BVCFabricLocalHost) and: [ active name = name ])
+		ifTrue: [ active ]
+]
+
+{ #category : 'initialization' }
+BVCFabricTarget >> initializeFrom: settings [
+	| kind |
+	name := settings at: 'name'.
+	(name isString and: [ (name size between: 1 and: 40) and: [
+		name allSatisfy: [ :ch | ch isAlphaNumeric or: [ '-_' includes: ch ] ] ] ])
+		ifFalse: [ self error: 'Enter 1 to 40 letters, digits, dashes or underscores' ].
+	kind := settings at: 'kind'.
+	(#('GT' 'GemStone') includes: kind) ifFalse: [ self error: 'Unknown Fabric host' ].
+	kind = 'GemStone' ifTrue: [
+		project := (settings at: 'project') asFileReference.
+		configuration := (settings at: 'configuration') asFileReference.
+		(project isAbsolute and: [ configuration isAbsolute ])
+			ifFalse: [ self error: 'Absolute BVC project and configuration paths required' ] ]
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> isLocal [
+	^ project isNil
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> kind [
+	^ self isLocal ifTrue: [ 'GT' ] ifFalse: [ 'GemStone' ]
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> name [
+	^ name
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> printOn: aStream [
+	aStream nextPutAll: name; nextPutAll: ' · '; nextPutAll: self kind
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> project [
+	^ project
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> readCheckpoint [
+	| file previous saved |
+	file := self storeFile.
+	previous := file withExtension: 'previous'.
+	file isFile ifFalse: [ previous isFile ifFalse: [ ^ nil ]. file := previous ].
+	saved := STON fromString: file contents.
+	(saved first = 1 and: [ saved second = name and: [
+		saved third keys asSet = (CFabricHostContract authorities collect: #asString) asSet ] ])
+		ifFalse: [ self error: 'Incompatible local Fabric checkpoint' ].
+	^ saved third
+]
+
+{ #category : 'lifecycle' }
+BVCFabricTarget >> refresh [
+	self isLocal ifFalse: [ | response |
+		response := [ self console status ] on: Error do: [ :error |
+			(error messageText includesSubstring: 'No Runtime is registered with this name')
+				ifFalse: [ report := nil. error pass ].
+			Dictionary new at: 'state' put: 'unconfigured'; at: 'workers' put: #();
+				at: 'configurationVersion' put: 0; yourself ].
+		report := response ].
+	^ self state
+]
+
+{ #category : 'lifecycle' }
+BVCFabricTarget >> start [
+	^ self class lock critical: [
+		self isLocal
+			ifTrue: [ BVCFabricLocalHost startProfile: self settings: self class settings ]
+			ifFalse: [ report := self console start ] ]
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> state [
+	self isLocal ifTrue: [ ^ self host ifNil: [ 'stopped' ] ifNotNil: [ :h | h runtime status asString ] ].
+	^ report ifNil: [ 'unchecked' ] ifNotNil: [ :current | current at: 'state' ]
+]
+
+{ #category : 'lifecycle' }
+BVCFabricTarget >> stop [
+	^ self class lock critical: [
+		self isLocal
+			ifTrue: [ BVCFabricLocalHost stopProfile: name ]
+			ifFalse: [ report := self console stop ] ]
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> storeFile [
+	^ self class directory / 'targets' / (name , '.ston')
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> summary [
+	| count current |
+	self isLocal ifTrue: [ ^ 'GT · ' , (self class settings profile at: 'bind') ].
+	current := report.
+	current ifNil: [ ^ 'GemStone · ' , project basename ].
+	count := (current at: 'workers') count: [ :worker | (worker at: 'process') at: 'live' ].
+	^ 'GemStone · v' , (current at: 'configurationVersion') asString , ' · ' ,
+		count asString , (count = 1 ifTrue: [ ' Gem' ] ifFalse: [ ' Gems' ])
+]

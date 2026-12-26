@@ -33,13 +33,13 @@ BVCHomeMultiCardGetStartedSection >> bvcDevKitBookName [
 	^ 'BenjaVision Catalyst DevKit'
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'cards' }
 BVCHomeMultiCardGetStartedSection >> catalystRuntimesCard [
 	<gtSectionCard>
 	<gtExample>
 	^ GtHomeCard explicit
 		priority: 20;
-		stencil: [ CRRuntimeCardWidget homeCardFor: self ]
+		stencil: [ (Smalltalk globals at: #BVCFabricCard ifAbsent: [ CRRuntimeCardWidget ]) homeCardFor: self ]
 ]
 
 { #category : 'initialization' }

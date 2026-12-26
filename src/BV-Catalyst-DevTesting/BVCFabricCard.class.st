@@ -1,0 +1,157 @@
+Class {
+	#name : 'BVCFabricCard',
+	#superclass : 'CRRuntimeCardWidget',
+	#instVars : [
+		'rows',
+		'feedback',
+		'busy'
+	],
+	#category : 'BV-Catalyst-DevTesting',
+	#package : 'BV-Catalyst-DevTesting'
+}
+
+{ #category : 'building' }
+BVCFabricCard >> addButton: text local: local [
+	^ (self button: text id: (local ifTrue: [ #createLocalFabric ] ifFalse: [ #addGemStoneFabric ]) do: [ ])
+		addAptitude: (BrGlamorousWithExplicitDropdownAptitude new
+			handle: [ self button: text id: #fabricHandle do: [ ] ]
+			content: [ self formForLocal: local ]);
+		yourself
+]
+
+{ #category : 'initialization' }
+BVCFabricCard >> buildContent [
+	busy := false.
+	feedback := self caption: 'Local GT uses a private store. GemStone uses the selected BVC project.'.
+	rows := BrVerticalPane new hMatchParent; vFitContent; yourself.
+	self addChild: self createToolbar;
+		addChild: (rows asScrollableElement constraintsDo: [ :c | c horizontal matchParent. c vertical matchParent ]) as: #fabricTargets;
+		addChild: feedback as: #fabricFeedback.
+	self updateContent
+]
+
+{ #category : 'building' }
+BVCFabricCard >> button: text id: identifier do: action [
+	^ BrButton new aptitude: BrGlamorousButtonWithLabelAptitude new;
+		label: text; id: identifier; margin: (BlInsets left: 4); action: action; yourself
+]
+
+{ #category : 'building' }
+BVCFabricCard >> caption: text [
+	^ BrLabel new aptitude: BrGlamorousLabelAptitude new; text: text; fitContent; yourself
+]
+
+{ #category : 'building' }
+BVCFabricCard >> createToolbar [
+	^ BrHorizontalPane new hMatchParent; vFitContent; alignCenter;
+		addChild: self createTitleLabel;
+		addChild: (self addButton: '+ Local GT' local: true);
+		addChild: (self addButton: '+ GemStone' local: false);
+		addChild: (self button: 'Refresh' id: #refreshFabrics do: [ self refreshTargets ]);
+		yourself
+]
+
+{ #category : 'building' }
+BVCFabricCard >> deploymentForm: target [
+	^ BrVerticalPane new fitContent; padding: (BlInsets all: 12);
+		addChild: (self caption: ('Configure and start ' , target name) asRopedText bold);
+		addChild: (self caption: target project fullName);
+		addChild: (self caption: target configurationPath);
+		addChild: (self button: 'Deploy' id: #confirmFabricDeploy do: [ :btn |
+			btn fireEvent: BrDropdownHideWish new.
+			self run: 'Deploying ' , target name do: [ target deploy ] ]);
+		yourself
+]
+
+{ #category : 'building' }
+BVCFabricCard >> fieldIn: form label: label [
+	| field |
+	field := BrEditor new aptitude: BrGlamorousRegularEditorAptitude new; beEditable; text: ''; hMatchParent; vExact: 32; background: self theme default contentBackground; border: (BlBorder paint: Color lightGray); margin: (BlInsets top: 4 bottom: 8); yourself.
+	form addChild: (self caption: label); addChild: field.
+	^ field
+]
+
+{ #category : 'building' }
+BVCFabricCard >> formForLocal: local [
+	| form field folder file error |
+	form := BrVerticalPane new hExact: 440; vFitContent; padding: (BlInsets all: 12); yourself.
+	field := self fieldIn: form label: (local ifTrue: [ 'New local GT Fabric' ] ifFalse: [ 'GemStone Fabric name' ]).
+	local ifTrue: [ form addChild: (self caption: 'Independent data. Only one local Gateway can run.') ]
+		ifFalse: [
+			folder := self fieldIn: form label: 'Provisioned BVC project directory'.
+			file := self fieldIn: form label: 'Reviewed Runtime configuration (.ston)' ].
+	error := self caption: ''.
+	form addChild: error; addChild: (self button: (local ifTrue: [ 'Create' ] ifFalse: [ 'Register' ]) id: #saveFabric do: [ :btn |
+		[ | name |
+		name := field text asString trimBoth.
+		local ifTrue: [ BVCFabricTarget createLocal: name ] ifFalse: [
+			BVCFabricTarget addGemStone: name project: folder text asString trimBoth configuration: file text asString trimBoth ].
+		btn fireEvent: BrDropdownHideWish new.
+		self updateContent ]
+			on: Error do: [ :e | error text: e messageText ] ]).
+	^ form
+]
+
+{ #category : 'updating' }
+BVCFabricCard >> onAddedToSceneGraph [
+	super onAddedToSceneGraph.
+	(BVCFabricTarget targets anySatisfy: [ :target | target isLocal not ])
+		ifTrue: [ self refreshTargets ]
+]
+
+{ #category : 'actions' }
+BVCFabricCard >> refreshTargets [
+	self run: 'Reading Fabric status' do: [ | unavailable |
+		unavailable := OrderedCollection new.
+		BVCFabricTarget targets do: [ :target |
+			[ target refresh ] on: Error do: [ :e | unavailable add: target name ] ].
+		unavailable ifNotEmpty: [ self error: 'Unavailable Fabric targets: ' , (', ' join: unavailable) ] ]
+]
+
+{ #category : 'building' }
+BVCFabricCard >> rowFor: target [
+	| pane info actions label running |
+	pane := BrVerticalPane new hMatchParent; vFitContent; margin: (BlInsets top: 12); yourself.
+	info := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
+	label := (self caption: target name asRopedText bold) hMatchParent.
+	info addChild: label; addChild: (self caption: target state).
+	pane addChild: info.
+	actions := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
+	actions addChild: ((self caption: target summary) hMatchParent).
+	running := target state = 'running'.
+	(target state = 'stopped' or: [ running ]) ifTrue: [
+		actions addChild: (self button: (running ifTrue: [ 'Stop' ] ifFalse: [ 'Start' ])
+			id: #toggleFabric do: [ self run: target name do: [
+				running ifTrue: [ target stop ] ifFalse: [ target start ]. target refresh ] ]) ].
+	target isLocal ifFalse: [
+		(#('stopped' 'unconfigured') includes: target state) ifTrue: [
+			actions addChild: ((self dropdown: #upload label: 'Deploy reviewed configuration'
+				content: [ self deploymentForm: target ]) id: #deployFabric) ] ].
+	actions addChild: (self button: 'Details' id: #inspectFabric do: [ :btn | btn phlow spawnObject: target ]).
+	^ pane addChild: actions; yourself
+]
+
+{ #category : 'actions' }
+BVCFabricCard >> run: description do: action [
+	busy ifTrue: [ ^ self ].
+	busy := true.
+	feedback text: description , '…'.
+	self withAsyncFutureDo: [ :future |
+		future whenSuccess: [ :element :ignored |
+			busy := false. feedback text: description , ' complete'. self updateContent ];
+		whenError: [ :element :error |
+			busy := false. feedback text: 'Action failed. Check the target and refresh.'.
+			self updateContent. element phlow spawnObject: error ];
+		future: [ action value. true ] asAsyncFuture ]
+]
+
+{ #category : 'updating' }
+BVCFabricCard >> unsubscribeFromRuntimes [
+	"Profiles are managed by their host and never registered as shadow CRRuntimes."
+]
+
+{ #category : 'updating' }
+BVCFabricCard >> updateContent [
+	rows removeChildren.
+	BVCFabricTarget targets do: [ :target | rows addChild: (self rowFor: target) ]
+]
