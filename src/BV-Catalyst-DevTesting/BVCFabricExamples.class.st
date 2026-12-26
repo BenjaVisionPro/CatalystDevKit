@@ -6,6 +6,35 @@ Class {
 }
 
 { #category : 'examples' }
+BVCFabricExamples >> deploymentDefinition [
+	<gtExample>
+	<noTest>
+	| definition settings target console options config copy first |
+	definition := CFabricMessagingExamples new definitionFor: 'alpha' application: 'notes' runtime: 'alpha-notes'.
+	settings := Dictionary new at: 'kind' put: 'GT'; at: 'name' put: 'Sample';
+		at: 'definition' put: definition asDictionary; yourself.
+	target := BVCFabricTarget fromProfile: (STONJSON fromString: (STONJSON toString: settings)).
+	self assert: target definition asDictionary equals: definition asDictionary.
+	self assert: (target details includes: {'Application'. 'notes'}).
+	self should: [ BVCFabricTarget fromProfile: (settings copy at: 'definition' put: nil; yourself) ] raise: Error.
+	first := definition asDictionary.
+	first at: 'runtime' put: CFabricHostContract runtimeName.
+	self should: [ CFabricDefinition from: first ] raise: Error.
+	self assert: definition runtimeName equals: 'alpha-notes'.
+	console := CFabricDefinedConsole new definition: target definition; yourself.
+	options := BVCFabricTarget settings.
+	config := console configurationFor: options serverOptions library: options gateway libraryPath.
+	copy := CRRuntimeConfigurationCodec fromString: (CRRuntimeConfigurationCodec toStringPretty: config).
+	self assert: (definition validateConfiguration: copy) gemLimit equals: 1.
+	self assert: copy validate isValid.
+	self should: [ console configurationFor: options serverOptions library: options gateway libraryPath
+		placement: (CFabricPlacement isolate: #(inventory) limit: 2) ] raise: Error.
+	(copy services detect: [ :service | service identifier = #gateway ]) principal: 'other'.
+	self should: [ definition validateConfiguration: copy ] raise: Error.
+	^ target
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> distinctProofs [
 	<gtExample>
 	| dir proof settings |
@@ -31,8 +60,8 @@ BVCFabricExamples >> homeCard [
 	panel forceLayout.
 	card := panel children first.
 	self assert: card class equals: BVCFabricCard.
-	self assert: (card formForLocal: true) children size equals: 5.
-	self assert: (card formForLocal: false) children size equals: 8.
+	self assert: (card formForLocal: true) children size equals: 7.
+	self assert: (card formForLocal: false) children size equals: 10.
 	^ panel
 ]
 

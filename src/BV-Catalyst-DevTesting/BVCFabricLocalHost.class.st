@@ -13,13 +13,7 @@ Class {
 BVCFabricLocalHost class >> startProfile: target settings: settings [
 	^ LifecycleMutex critical: [ | host development |
 		ActiveHost ifNotNil: [ self error: 'Stop the active local Fabric first' ].
-		settings validateAccounts.
-		CFabricInstallation installDevelopment.
-		development := CFabricInstallation new initializeFor: (CUUsers getUser: 'Jupiter Jones').
-		CFabricEditorMigration accounts do: [ :name |
-			(CUUsers getUser: name) ifNil: [ CUUsers addUser: (CUUser new name: name; userIdentifier: name;
-				isSuperUser: false; revision: 1; yourself) ].
-			development tenant grantPlayer: name to: name in: 'that-game' by: development userIdentifier ].
+		development := target newLocalInstallation: settings.
 		host := (self on: development) configureFor: target settings: settings; yourself.
 		[ ActiveHost := host startRuntime.
 		host awaitGateway.
@@ -37,14 +31,22 @@ BVCFabricLocalHost class >> stopProfile: name [
 		ActiveHost := nil ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'configuration' }
 BVCFabricLocalHost >> configureFor: target settings: settings [
 	profile := target.
 	runtime label: profile name.
-	self placement: CFabricPlacement services.
-	self configureGateway: settings gateway verifyWith: [ :bytes :connection | settings verifiedAccount: bytes ].
-	gatewayConfiguration applicationClass: BVCFabricGateway;
-		allowedOperations: CFabricEditorContract operations; validateQuicConfiguration
+	profile definition isEditor ifTrue: [
+		self placement: CFabricPlacement services.
+		self configureGateway: settings gateway verifyWith: [ :bytes :connection | settings verifiedAccount: bytes ].
+		gatewayConfiguration applicationClass: BVCFabricGateway;
+			allowedOperations: CFabricEditorContract operations; validateQuicConfiguration.
+		^ self ].
+	self placement: CFabricPlacement shared.
+	self configureGateway: (settings gateway principal: profile definition runtimeName; yourself)
+		verifyWith: [ :bytes :connection | | account |
+			account := settings verifiedAccount: bytes.
+			(account notNil and: [ account userIdentifier = installation userIdentifier ])
+				ifTrue: [ account ] ]
 ]
 
 { #category : 'processing' }
@@ -62,7 +64,7 @@ BVCFabricLocalHost >> initializeMessaging [
 	routes do: [ :route | installation tenant withDataFor: route do: [ :data |
 		saved ifNotNil: [ data addAll: (saved at: route service) ].
 		partitions at: route service put: data ] ].
-	saved ifNil: [ CFabricEditorMigration
+	(saved isNil and: [ profile definition isEditor ]) ifTrue: [ CFabricEditorMigration
 		install: (CFabricEditorExport snapshotFrom: BVCFabricTarget directory / 'inventory.ston')
 		in: (partitions at: 'inventory') ].
 	super initializeMessaging

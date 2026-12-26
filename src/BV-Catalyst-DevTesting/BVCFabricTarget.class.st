@@ -24,12 +24,12 @@ BVCFabricTarget class >> addGemStone: label project: folder configuration: file 
 { #category : 'profiles' }
 BVCFabricTarget class >> addProfile: settings [
 	| target |
-	target := self new initializeFrom: settings.
+	target := self fromProfile: settings.
 	^ self lock critical: [ | file |
 		file := self directory / 'targets' / (target name , '.json').
 		(file exists or: [ self targets anySatisfy: [ :other |
 			other name asLowercase = target name asLowercase or: [
-				target isLocal not and: [ other project = target project ] ] ] ])
+				target isLocal not and: [ other project = target project and: [ other definition runtimeName = target definition runtimeName ] ] ] ] ])
 			ifTrue: [ self error: 'Fabric name or GemStone project already registered' ].
 		target isLocal ifFalse: [ target deploymentConfiguration ].
 		file writeStreamDo: [ :out | STONJSON put: settings onStream: out ].
@@ -47,13 +47,20 @@ BVCFabricTarget class >> directory [
 	^ FileLocator imageDirectory asFileReference parent / 'config' / 'DevTesting'
 ]
 
+{ #category : 'creation' }
+BVCFabricTarget class >> fromProfile: settings [
+	^ (settings includesKey: 'definition')
+		ifTrue: [ BVCDefinedTarget new initializeFrom: settings ]
+		ifFalse: [ self new initializeFrom: settings ]
+]
+
 { #category : 'profiles' }
 BVCFabricTarget class >> install [
 	| loaded |
 	loaded := Dictionary new.
 	(self directory / 'targets') ensureCreateDirectory files do: [ :file | | target |
 		file extension = 'json' ifTrue: [
-			target := self new initializeFrom: (STONJSON fromString: file contents).
+			target := self fromProfile: (STONJSON fromString: file contents).
 			(target name = file basenameWithoutExtension and: [ (loaded includesKey: target name) not ])
 				ifFalse: [ self error: 'Ambiguous Fabric profile' ].
 			loaded at: target name put: target ] ].
@@ -65,6 +72,17 @@ BVCFabricTarget class >> install [
 { #category : 'profiles' }
 BVCFabricTarget class >> lock [
 	^ Lock ifNil: [ Lock := Mutex new ]
+]
+
+{ #category : 'creation' }
+BVCFabricTarget class >> register: settings definitionFile: path [
+	| profile file |
+	profile := settings copy.
+	path isEmpty ifFalse: [
+		file := path asFileReference.
+		(file isAbsolute and: [ file isFile ]) ifFalse: [ self error: 'Choose a deployment definition JSON file' ].
+		profile at: 'definition' put: (CFabricDefinition from: (STONJSON fromString: file contents)) asDictionary ].
+	^ self addProfile: profile
 ]
 
 { #category : 'profiles' }
@@ -83,13 +101,18 @@ BVCFabricTarget >> checkpoint: partitions [
 	file := self storeFile.
 	next := file withExtension: 'pending'.
 	previous := file withExtension: 'previous'.
-	snapshot := STON toString: {1. name. partitions}.
+	snapshot := STON toString: {self checkpointVersion. name. partitions}.
 	(STON fromString: snapshot) third keys asSet = partitions keys asSet
 		ifFalse: [ self error: 'Local snapshot did not round trip' ].
 	next ensureDelete.
 	next writeStreamDo: [ :stream | stream nextPutAll: snapshot ].
 	file isFile ifTrue: [ previous ensureDelete. file moveTo: previous ].
 	next moveTo: self storeFile
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> checkpointVersion [
+	^ 1
 ]
 
 { #category : 'accessing' }
@@ -101,8 +124,18 @@ BVCFabricTarget >> configurationPath [
 BVCFabricTarget >> console [
 	self isLocal ifTrue: [ self error: 'GemStone project required' ].
 	(project / 'config' / 'bvc' / 'bvc_defaults') isFile ifFalse: [ self error: 'Missing BVC project configuration' ].
-	^ CFabricDeploymentConsole new
+	^ self consoleClass new
 		project: project executable: (self class settings profile at: 'bvc'); yourself
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> consoleClass [
+	^ CFabricDeploymentConsole
+]
+
+{ #category : 'accessing' }
+BVCFabricTarget >> definition [
+	^ CFabricDefinition editor
 ]
 
 { #category : 'deployment' }
@@ -113,7 +146,7 @@ BVCFabricTarget >> deploy [
 		console := self console.
 		console requireStopped.
 		report := nil.
-		accepted := console run: {'runtime'. 'configure'. CFabricHostContract runtimeName. configuration fullName}.
+		accepted := console run: {'runtime'. 'configure'. self definition runtimeName. configuration fullName}.
 		report := console start.
 		report := console awaitPlacement: placement version: (accepted at: 'configurationVersion') timeoutMillis: 45000 ]
 ]
@@ -124,7 +157,7 @@ BVCFabricTarget >> deploymentConfiguration [
 	self console.
 	configuration isFile ifFalse: [ self error: 'Choose a prepared Runtime STON configuration' ].
 	config := CRRuntimeConfigurationCodec fromString: configuration contents.
-	CFabricPlacement from: config.
+	self validateConfiguration: config.
 	config validate isValid ifFalse: [ self error: 'Invalid Fabric deployment configuration' ].
 	^ config
 ]
@@ -133,6 +166,11 @@ BVCFabricTarget >> deploymentConfiguration [
 BVCFabricTarget >> details [
 	| details |
 	details := OrderedCollection with: {'Fabric'. name} with: {'Host'. self kind} with: {'Status'. self state}.
+	details add: {'Tenant'. self definition tenant}; add: {'Application'. self definition application};
+		add: {'Environment'. self definition environment}; add: {'Profile'. self definition profile};
+		add: {'Owner ID'. self definition owner}; add: {'Player'. self definition player};
+		add: {'Services'. ', ' join: (self definition services collect: #asString)};
+		add: {'Service limit'. self definition serviceLimit}.
 	self isLocal ifTrue: [
 		details add: {'Gateway'. self class settings profile at: 'bind'};
 			add: {'Local store'. self storeFile fullName}.
@@ -141,7 +179,7 @@ BVCFabricTarget >> details [
 				details add: {service label. service serviceClass name} ] ] ]
 	ifFalse: [
 		details add: {'BVC project'. project fullName}; add: {'Configuration'. self configurationPath};
-			add: {'Runtime'. CFabricHostContract runtimeName}.
+			add: {'Runtime'. self definition runtimeName}; add: {'Gem ceiling'. self definition gemLimit}.
 		report ifNotNil: [
 			details add: {'Version'. report at: 'configurationVersion'}.
 			(report at: 'workers') do: [ :worker | | process |
@@ -201,6 +239,19 @@ BVCFabricTarget >> name [
 	^ name
 ]
 
+{ #category : 'activation' }
+BVCFabricTarget >> newLocalInstallation: settings [
+	| installation |
+	settings validateAccounts.
+	CFabricInstallation installDevelopment.
+	installation := CFabricInstallation new initializeFor: (CUUsers getUser: 'Jupiter Jones').
+	CFabricEditorMigration accounts do: [ :user |
+		(CUUsers getUser: user) ifNil: [ CUUsers addUser: (CUUser new name: user; userIdentifier: user;
+			isSuperUser: false; revision: 1; yourself) ].
+		installation tenant grantPlayer: user to: user in: self definition application by: installation userIdentifier ].
+	^ installation
+]
+
 { #category : 'accessing' }
 BVCFabricTarget >> printOn: aStream [
 	aStream nextPutAll: name; nextPutAll: ' · '; nextPutAll: self kind
@@ -218,8 +269,8 @@ BVCFabricTarget >> readCheckpoint [
 	previous := file withExtension: 'previous'.
 	file isFile ifFalse: [ previous isFile ifFalse: [ ^ nil ]. file := previous ].
 	saved := STON fromString: file contents.
-	(saved first = 1 and: [ saved second = name and: [
-		saved third keys asSet = (CFabricHostContract authorities collect: #asString) asSet ] ])
+	(saved first = self checkpointVersion and: [ saved second = name and: [
+		saved third keys asSet = (self definition services collect: #asString) asSet ] ])
 		ifFalse: [ self error: 'Incompatible local Fabric checkpoint' ].
 	^ saved third
 ]
@@ -272,4 +323,14 @@ BVCFabricTarget >> summary [
 	count := (current at: 'workers') count: [ :worker | (worker at: 'process') at: 'live' ].
 	^ 'GemStone · v' , (current at: 'configurationVersion') asString , ' · ' ,
 		count asString , (count = 1 ifTrue: [ ' Gem' ] ifFalse: [ ' Gems' ])
+]
+
+{ #category : 'validation' }
+BVCFabricTarget >> validateConfiguration: config [
+	| gateway |
+	gateway := config services detect: [ :each | each identifier = #gateway ].
+	gateway principal = self definition runtimeName ifFalse: [ self error: 'Gateway principal differs from deployment' ].
+	self definition isEditor
+		ifTrue: [ CFabricPlacement from: config ]
+		ifFalse: [ self definition validateConfiguration: config ]
 ]

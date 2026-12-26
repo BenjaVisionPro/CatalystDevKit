@@ -55,6 +55,8 @@ BVCFabricCard >> createToolbar [
 BVCFabricCard >> deploymentForm: target [
 	^ BrVerticalPane new fitContent; padding: (BlInsets all: 12);
 		addChild: (self caption: ('Configure and start ' , target name) asRopedText bold);
+		addChild: (self caption: target definition label);
+		addChild: (self caption: target definition runtimeName);
 		addChild: (self caption: target project fullName);
 		addChild: (self caption: target configurationPath);
 		addChild: (self button: 'Deploy' id: #confirmFabricDeploy do: [ :btn |
@@ -73,19 +75,23 @@ BVCFabricCard >> fieldIn: form label: label [
 
 { #category : 'building' }
 BVCFabricCard >> formForLocal: local [
-	| form field folder file error |
+	| form field folder file error manifest |
 	form := BrVerticalPane new hExact: 440; vFitContent; padding: (BlInsets all: 12); yourself.
 	field := self fieldIn: form label: (local ifTrue: [ 'New local GT Fabric' ] ifFalse: [ 'GemStone Fabric name' ]).
 	local ifTrue: [ form addChild: (self caption: 'Independent data. Only one local Gateway can run.') ]
 		ifFalse: [
 			folder := self fieldIn: form label: 'Provisioned BVC project directory'.
 			file := self fieldIn: form label: 'Reviewed Runtime configuration (.ston)' ].
+	manifest := self fieldIn: form label: 'Definition JSON path (blank uses That Game)'.
+	manifest id: #fabricDefinition.
 	error := self caption: ''.
 	form addChild: error; addChild: (self button: (local ifTrue: [ 'Create' ] ifFalse: [ 'Register' ]) id: #saveFabric do: [ :btn |
-		[ | name |
-		name := field text asString trimBoth.
-		local ifTrue: [ BVCFabricTarget createLocal: name ] ifFalse: [
-			BVCFabricTarget addGemStone: name project: folder text asString trimBoth configuration: file text asString trimBoth ].
+		[ | settings |
+		settings := Dictionary new at: 'name' put: field text asString trimBoth;
+			at: 'kind' put: (local ifTrue: [ 'GT' ] ifFalse: [ 'GemStone' ]); yourself.
+		local ifFalse: [ settings at: 'project' put: folder text asString trimBoth;
+			at: 'configuration' put: file text asString trimBoth ].
+		BVCFabricTarget register: settings definitionFile: manifest text asString trimBoth.
 		btn fireEvent: BrDropdownHideWish new.
 		self updateContent ]
 			on: Error do: [ :e | error text: e messageText ] ]).
@@ -115,7 +121,7 @@ BVCFabricCard >> rowFor: target [
 	info := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
 	label := (self caption: target name asRopedText bold) hMatchParent.
 	info addChild: label; addChild: (self caption: target state).
-	pane addChild: info.
+	pane addChild: info; addChild: (self caption: target definition label).
 	actions := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
 	actions addChild: ((self caption: target summary) hMatchParent).
 	running := target state = 'running'.
