@@ -40,7 +40,8 @@ BVCFabricCard >> buildContent [
 	self addChild: self createToolbar;
 		addChild: (rows asScrollableElement constraintsDo: [ :c | c horizontal matchParent. c vertical matchParent ]) as: #fabricTargets;
 		addChild: feedback as: #fabricFeedback.
-	self updateContent
+	self updateContent.
+	self enqueueTask: (BlRepeatedTaskAction new delay: 30 seconds; action: [ self monitorTargets ]; yourself)
 ]
 
 { #category : 'building' }
@@ -122,6 +123,7 @@ BVCFabricCard >> manage: target action: action reviewed: prior source: source [
 { #category : 'management' }
 BVCFabricCard >> managementForm: target action: action [
 	| form prior source title |
+	action = 'recover' ifTrue: [ ^ self recoveryForm: target ].
 	prior := target fabricState.
 	title := Dictionary new at: 'provision' put: 'Provision core-1'; at: 'upgrade' put: 'Upgrade to core-2';
 		at: 'rollback' put: 'Restore core-1 configuration'; at: 'restart' put: 'Restart saved deployment';
@@ -149,6 +151,26 @@ BVCFabricCard >> managementForm: target action: action [
 	^ form
 ]
 
+{ #category : 'monitoring' }
+BVCFabricCard >> monitorTargets [
+	| targets snapshot before |
+	(busy or: [ self userData at: #monitoringFabric ifAbsent: [ false ] ]) ifTrue: [ ^ self ].
+	targets := BVCFabricTarget targets select: #managed.
+	targets isEmpty ifTrue: [ ^ self ].
+	snapshot := [ targets collect: [ :target | { target state. target health. target fabricState } ] ].
+	before := snapshot value.
+	self userData at: #monitoringFabric put: true.
+	self withAsyncFutureDo: [ :future |
+		future whenSuccess: [ :element :ignored |
+			self userData at: #monitoringFabric put: false.
+			(busy not and: [ before ~= snapshot value ]) ifTrue: [ self updateContent ] ];
+			whenError: [ :element :error |
+				self userData at: #monitoringFabric put: false.
+				busy ifFalse: [ feedback text: 'Monitoring unavailable'. self updateContent ] ];
+			future: [ BVCFabricTarget lock critical: [
+				targets do: [ :target | [ target refresh ] on: Error do: [ :error | nil ] ] ]. true ] asAsyncFuture ]
+]
+
 { #category : 'updating' }
 BVCFabricCard >> onAddedToSceneGraph [
 	super onAddedToSceneGraph.
@@ -156,12 +178,33 @@ BVCFabricCard >> onAddedToSceneGraph [
 		ifTrue: [ self refreshTargets ]
 ]
 
+{ #category : 'monitoring' }
+BVCFabricCard >> recoveryForm: target [
+	| form prior review reason |
+	review := target failureReview.
+	review ifNil: [ ^ self caption: 'Refresh and review the current incident.' ].
+	prior := target fabricState.
+	form := BrVerticalPane new hExact: 480; vFitContent; padding: (BlInsets all: 12); yourself.
+	form addChild: (self caption: ('Recover ' , target name) asRopedText bold);
+		addChild: (self caption: ((target console managementSettings at: 'stone') , ' · ' , target definition runtimeName));
+		addChild: (self caption: (target health , ' · generation ' , (prior at: 'generation') asString));
+		addChild: (self caption: ((review at: 'worker') , ' · PID ' , (review at: 'pid') asString));
+		addChild: (self caption: ('Gateway probe · ' , (prior at: 'gateway')));
+		addChild: (self caption: 'Stop and restart all services sharing this Gem.').
+	reason := self fieldIn: form label: 'Incident review and reason for recovery'.
+	form addChild: (self button: 'Confirm recovery' id: #confirmManagement do: [ :button | | explanation |
+		explanation := reason text asString.
+		button fireEvent: BrDropdownHideWish new.
+		self run: 'Recovery' do: [ target recover: review deployment: prior reason: explanation ] ]).
+	^ form
+]
+
 { #category : 'actions' }
 BVCFabricCard >> refreshTargets [
 	self run: 'Reading Fabric status' do: [ | unavailable |
 		unavailable := OrderedCollection new.
-		BVCFabricTarget targets do: [ :target |
-			[ target refresh ] on: Error do: [ :e | unavailable add: target name ] ].
+		BVCFabricTarget lock critical: [ BVCFabricTarget targets do: [ :target |
+			[ target refresh ] on: Error do: [ :e | unavailable add: target name ] ] ].
 		unavailable ifNotEmpty: [ self error: 'Unavailable Fabric targets: ' , (', ' join: unavailable) ] ]
 ]
 
@@ -172,12 +215,13 @@ BVCFabricCard >> rowFor: target [
 	info := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
 	label := (self caption: target name asRopedText bold) hMatchParent.
 	info addChild: label; addChild: (self caption: target state).
+	target managed ifTrue: [ info addChild: (self caption: ' · ' , target health) ].
 	pane addChild: info; addChild: (self caption: target definition label).
 	actions := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
 	actions addChild: ((self caption: target summary) hMatchParent).
 	running := target state = 'running'.
 	((target state = 'stopped' or: [ running ]) and: [
-		(target managed and: [ target managementAction = 'retire' ]) not ]) ifTrue: [
+		(target managed and: [ (#('retire' 'recover') includes: target managementAction) or: [ (target fabricState ifNil: [ Dictionary new ]) at: 'pendingRecovery' ifAbsent: [ false ] ] ]) not ]) ifTrue: [
 		actions addChild: (self button: (running ifTrue: [ 'Stop' ] ifFalse: [ 'Start' ])
 			id: #toggleFabric do: [ self run: target name do: [
 				running ifTrue: [ target stop ] ifFalse: [ target start ]. target refresh ] ]) ].

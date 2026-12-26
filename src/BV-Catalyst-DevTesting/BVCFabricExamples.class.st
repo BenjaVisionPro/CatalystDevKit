@@ -35,6 +35,53 @@ BVCFabricExamples >> deploymentDefinition [
 ]
 
 { #category : 'examples' }
+BVCFabricExamples >> deploymentHealth [
+	<gtExample>
+	| sample process roles worker members deployment status |
+	roles := #('gateway' 'users' 'inventory').
+	process := Dictionary new at: 'state' put: 'running'; at: 'live' put: true;
+		at: 'token' put: 'test-launch'; at: 'pid' put: 42; yourself.
+	worker := Dictionary new at: 'workerIdentifier' put: 'w'; at: 'process' put: process;
+		at: 'services' put: (roles collect: [ :role | Dictionary new at: 'identifier' put: role; yourself ]); yourself.
+	members := Dictionary new.
+	roles do: [ :role | members at: role put: #('w' 42) ].
+	deployment := Dictionary new at: 'installed' put: true; at: 'runtimeId' put: 'r';
+		at: 'generation' put: 3; at: 'epoch' put: 3; at: 'gateway' put: 'ok';
+		at: 'pendingRecovery' put: false; at: 'claimed' put: true; at: 'members' put: members;
+		at: 'configurationVersion' put: 1; at: 'groups' put: { #('runtimeOrchestrator') , roles };
+		at: 'reserved' put: 1; at: 'workerLimit' put: 1; yourself.
+	sample := Dictionary new at: 'state' put: 'running'; at: 'desiredState' put: 'running';
+		at: 'runtimeIdentifier' put: 'r'; at: 'configurationVersion' put: 1;
+		at: 'workers' put: { worker }; at: 'fabric' put: deployment; yourself.
+	status := [ CFabricDeploymentHealth sample: sample ready: true ].
+	self assert: status value equals: 'healthy'.
+	deployment at: 'gateway' put: 'not configured'.
+	self assert: status value equals: 'unprobed'.
+	deployment at: 'gateway' put: 'wrong endpoint'.
+	self assert: status value equals: 'probe unavailable'.
+	self assert: (sample includesKey: 'review') not.
+	deployment at: 'gateway' put: 'refused 403'.
+	self assert: status value equals: 'Gateway failed'.
+	self assert: ((sample at: 'review') at: 'kind') equals: 'gateway'.
+	process at: 'state' put: 'exited'; at: 'live' put: false.
+	self assert: status value equals: 'worker exited'.
+	self assert: ((sample at: 'review') at: 'kind') equals: 'worker'.
+	process removeKey: 'token'.
+	self assert: status value equals: 'worker exited'.
+	self assert: (sample includesKey: 'review') not.
+	process at: 'state' put: 'unknown'.
+	self assert: status value equals: 'degraded'.
+	members at: 'gateway' put: #('w' 43).
+	self assert: status value equals: 'ownership mismatch'.
+	deployment at: 'epoch' put: 4.
+	self assert: status value equals: 'placement incomplete'.
+	deployment at: 'pendingRecovery' put: true.
+	self assert: status value equals: 'inspection required'.
+	self assert: (sample includesKey: 'review') not.
+	^ sample
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> distinctProofs [
 	<gtExample>
 	| dir proof settings |
