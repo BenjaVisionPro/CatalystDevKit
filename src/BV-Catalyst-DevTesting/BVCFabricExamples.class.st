@@ -75,6 +75,24 @@ BVCFabricExamples >> invalidProfiles [
 ]
 
 { #category : 'examples' }
+BVCFabricExamples >> managementCard [
+	<gtExample>
+	<noTest>
+	| card targets |
+	card := self homeCard children first.
+	targets := BVCFabricTarget targets select: #managed.
+	self assert: targets notEmpty.
+	targets do: [ :target | | action |
+		target refresh.
+		action := target managementAction.
+		self assert: (card rowFor: target) children notEmpty.
+		self assert: target details notEmpty.
+		action ifNotNil: [
+			self assert: (card managementForm: target action: action) children last class equals: BrButton ] ].
+	^ card
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> projectProfiles [
 	<gtExample>
 	<noTest>
@@ -94,7 +112,7 @@ BVCFabricExamples >> protectedDeployment [
 	<gtExample>
 	<noTest>
 	| target |
-	target := BVCFabricTarget targets detect: [ :entry | entry isLocal not ].
+	target := BVCFabricTarget targets detect: [ :entry | entry isLocal not and: [ entry definition isEditor ] ].
 	self assert: target refresh equals: 'running'.
 	self assert: target deploymentConfiguration validate isValid.
 	self should: [ target console requireStopped ] raise: Error.

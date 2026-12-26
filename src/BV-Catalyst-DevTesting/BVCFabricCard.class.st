@@ -19,6 +19,19 @@ BVCFabricCard >> addButton: text local: local [
 		yourself
 ]
 
+{ #category : 'management' }
+BVCFabricCard >> addManagementFor: target to: actions [
+	| action label |
+	action := target managementAction.
+	action ifNil: [ ^ self ].
+	label := action = 'retire' ifTrue: [ 'Release reservation' ] ifFalse: [ action capitalized ].
+	actions addChild: ((self button: label id: #manageFabric do: [ ])
+		addAptitude: (BrGlamorousWithExplicitDropdownAptitude new
+			handle: [ self button: label id: #manageHandle do: [ ] ]
+			content: [ self managementForm: target action: action ]);
+		yourself)
+]
+
 { #category : 'initialization' }
 BVCFabricCard >> buildContent [
 	busy := false.
@@ -98,6 +111,44 @@ BVCFabricCard >> formForLocal: local [
 	^ form
 ]
 
+{ #category : 'management' }
+BVCFabricCard >> manage: target action: action reviewed: prior source: source [
+	target fabricState = prior ifFalse: [ self error: 'Deployment changed since review' ].
+	action = 'restart' ifTrue: [ ^ target restart ].
+	action = 'retire' ifTrue: [ ^ target stop ].
+	^ target apply: action reviewed: prior source: source
+]
+
+{ #category : 'management' }
+BVCFabricCard >> managementForm: target action: action [
+	| form prior source title |
+	prior := target fabricState.
+	title := Dictionary new at: 'provision' put: 'Provision core-1'; at: 'upgrade' put: 'Upgrade to core-2';
+		at: 'rollback' put: 'Restore core-1 configuration'; at: 'restart' put: 'Restart saved deployment';
+		at: 'retire' put: 'Release stopped reservation'; at: action.
+	form := BrVerticalPane new fitContent; padding: (BlInsets all: 12); yourself.
+	form addChild: (self caption: title asRopedText bold);
+		addChild: (self caption: target definition label);
+		addChild: (self caption: ((target console managementSettings at: 'stone') , ' · ' , target definition runtimeName)).
+	(prior at: 'installed') ifTrue: [
+		form addChild: (self caption: ((prior at: 'release') , ' · deployment v' , (prior at: 'version') asString ,
+			' · configuration v' , (prior at: 'configurationVersion') asString)) ].
+	(#('provision' 'upgrade') includes: action) ifTrue: [ | config policy gateway |
+		source := target configurationPath asFileReference contents.
+		config := CRRuntimeConfigurationCodec fromString: source.
+		policy := target definition validateConfiguration: config.
+		gateway := config services detect: [ :service | service identifier = #gateway ].
+		form addChild: (self caption: target configurationPath);
+			addChild: (self caption: ((gateway nativeOptions at: 'bind') , ' · capacity ' ,
+				(gateway nativeOptions at: 'capacity' ifAbsent: [ 'default' ]) asString , ' · worker limit ' , policy gemLimit asString)) ].
+	action = 'rollback' ifTrue: [ form addChild: (self caption: 'Current application data is retained.') ].
+	form addChild: (self button: title id: #confirmManagement do: [ :button |
+		button fireEvent: BrDropdownHideWish new.
+		self run: title do: [
+			self manage: target action: action reviewed: prior source: source ] ]).
+	^ form
+]
+
 { #category : 'updating' }
 BVCFabricCard >> onAddedToSceneGraph [
 	super onAddedToSceneGraph.
@@ -125,11 +176,13 @@ BVCFabricCard >> rowFor: target [
 	actions := BrHorizontalPane new hMatchParent; vFitContent; alignCenter; yourself.
 	actions addChild: ((self caption: target summary) hMatchParent).
 	running := target state = 'running'.
-	(target state = 'stopped' or: [ running ]) ifTrue: [
+	((target state = 'stopped' or: [ running ]) and: [
+		(target managed and: [ target managementAction = 'retire' ]) not ]) ifTrue: [
 		actions addChild: (self button: (running ifTrue: [ 'Stop' ] ifFalse: [ 'Start' ])
 			id: #toggleFabric do: [ self run: target name do: [
 				running ifTrue: [ target stop ] ifFalse: [ target start ]. target refresh ] ]) ].
-	target isLocal ifFalse: [
+	target managed ifTrue: [ self addManagementFor: target to: actions ].
+	(target isLocal or: [ target managed ]) ifFalse: [
 		(#('stopped' 'unconfigured') includes: target state) ifTrue: [
 			actions addChild: ((self dropdown: #upload label: 'Deploy reviewed configuration'
 				content: [ self deploymentForm: target ]) id: #deployFabric) ] ].

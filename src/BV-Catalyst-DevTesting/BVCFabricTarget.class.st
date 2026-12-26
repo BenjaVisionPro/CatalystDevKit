@@ -234,6 +234,11 @@ BVCFabricTarget >> kind [
 	^ self isLocal ifTrue: [ 'GT' ] ifFalse: [ 'GemStone' ]
 ]
 
+{ #category : 'management' }
+BVCFabricTarget >> managed [
+	^ false
+]
+
 { #category : 'accessing' }
 BVCFabricTarget >> name [
 	^ name
