@@ -14,45 +14,45 @@ Class {
 BVCFabricGateway >> bind: routes verifyWith: proof [
 	super bind: routes verifyWith: proof.
 	owner := CFabricLocalHost activeHost.
-	pending := OrderedCollection new.
+	pending := CFabricEditorContract newQueue.
 	editorSession := { Dictionary new. Dictionary new }
 ]
 
 { #category : 'processing' }
+BVCFabricGateway >> deactivate [
+	pending ifNotNil: [ pending reset ].
+	super deactivate
+]
+
+{ #category : 'processing' }
+BVCFabricGateway >> editorReady [
+	^ owner notNil and: [ owner == CFabricLocalHost activeHost and: [ owner isRunning ] ]
+]
+
+{ #category : 'processing' }
 BVCFabricGateway >> execute: request using: producer [
-	| connection subject reply |
-	dispatchers ifNil: [ ^ self replyWith: #[] status: 503 ].
-	(request operation between: 103 and: 124) ifFalse: [ ^ super execute: request using: producer ].
-	connection := request connectionIdentifier.
-	subject := sessions userIdentifierForConnection: connection.
-	(subject isNil or: [ request isSubscription ]) ifTrue: [ ^ self replyWith: #[] status: 403 ].
-	pending size >= 32 ifTrue: [ ^ self replyWith: #[] status: 429 ].
-	reply := CCQuicDeferredResponse new.
-	pending add: { connection. subject. request operation. request body copy. reply }.
-	^ reply
+	pending ifNil: [ ^ self replyWith: #[] status: 503 ].
+	(pending handles: request operation) ifFalse: [ ^ super execute: request using: producer ].
+	^ pending admit: request sessions: sessions ready: self editorReady
 ]
 
 { #category : 'processing' }
 BVCFabricGateway >> progressUsing: producer [
-	| item result |
 	super progressUsing: producer.
-	(pending isNil or: [ pending isEmpty ]) ifTrue: [ ^ self ].
-	item := pending removeFirst.
-	(sessions userIdentifierForConnection: item first) = item second
-		ifFalse: [ ^ item fifth complete: #[] status: 403 ].
-	result := [ owner editor: item third bytes: item fourth subject: item second session: editorSession ]
-		on: Error do: [ :e | {503. #[]. false} ].
-	item fifth complete: result second status: result first
+	(pending isNil or: [ pending outstanding = 0 ]) ifTrue: [ ^ self ].
+	pending advanceWith: sessions ready: self editorReady
+		execute: [ :op :bytes :subject | owner editor: op bytes: bytes subject: subject session: editorSession ]
+		onError: [ :op :error | ('Editor operation ' , op asString , ' failed ' , error class name asString) traceCr ]
 ]
 
 { #category : 'processing' }
 BVCFabricGateway >> reset [
-	pending ifNotNil: [ pending removeAll ].
+	pending ifNotNil: [ pending reset ].
 	super reset
 ]
 
 { #category : 'processing' }
 BVCFabricGateway >> retireConnection: connection [
-	pending ifNotNil: [ pending removeAllSuchThat: [ :item | item first = connection ] ].
-	super retireConnection: connection
+	super retireConnection: connection.
+	pending ifNotNil: [ pending retireConnection: connection ]
 ]

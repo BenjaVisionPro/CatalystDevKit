@@ -44,20 +44,14 @@ BVCFabricLocalHost >> configureFor: target settings: settings [
 	self placement: CFabricPlacement services.
 	self configureGateway: settings gateway verifyWith: [ :bytes :connection | settings verifiedAccount: bytes ].
 	gatewayConfiguration applicationClass: BVCFabricGateway;
-		allowedOperations: CFabricEditorMigration operations; validateQuicConfiguration
+		allowedOperations: CFabricEditorContract operations; validateQuicConfiguration
 ]
 
 { #category : 'processing' }
 BVCFabricLocalHost >> editor: code bytes: bytes subject: subject session: session [
-	| tenant player |
-	(routes first worker = routes second worker and: [
-		(CFabricHostContract users: 208 bytes: #[1] subject: subject using: CUUsers) first = 0 ])
-		ifFalse: [ ^ {403. #[]. false} ].
-	tenant := installation tenant.
-	player := tenant playerFor: subject in: installation developmentPlan application.
-	^ tenant withDataFor: routes second do: [ :data |
-		(CFabricPlayerInventory for: player in: data) editor: code bytes: bytes subject: subject
-			devices: (data at: 'that-game/editor/v1') session: session ]
+	routes first worker = routes second worker ifFalse: [ ^ {403. #[]. false} ].
+	^ CFabricEditorContract execute: code bytes: bytes subject: subject tenant: installation tenant
+		inventory: routes second session: session
 ]
 
 { #category : 'initialization' }

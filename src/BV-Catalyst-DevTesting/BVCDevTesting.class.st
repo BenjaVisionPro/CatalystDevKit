@@ -34,7 +34,7 @@ BVCDevTesting >> gateway [
 		nativeProtocolVersion: 2;
 		libraryPath: (directory / 'libcatalyst_connect.dylib') fullName;
 		principal: CFabricHostContract runtimeName;
-		allowedOperations: CFabricEditorMigration operations;
+		allowedOperations: CFabricEditorContract operations;
 		applicationClass: BVCFabricGateway; yourself
 ]
 

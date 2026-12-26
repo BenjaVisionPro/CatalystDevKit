@@ -56,7 +56,7 @@ BVCFabricExamples >> projectProfiles [
 	self should: [ BVCFabricTarget createLocal: 'devtesting' ] raise: Error.
 	settings := BVCFabricTarget settings.
 	settings validateAccounts.
-	self assert: settings gateway allowedOperations equals: CFabricEditorMigration operations.
+	self assert: settings gateway allowedOperations equals: CFabricEditorContract operations.
 	^ target
 ]
 
