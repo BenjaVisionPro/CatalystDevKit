@@ -3,7 +3,8 @@ Class {
 	#superclass : 'CFabricLocalHost',
 	#instVars : [
 		'profile',
-		'partitions'
+		'partitions',
+		'editorActivity'
 	],
 	#category : 'BV-Catalyst-DevTesting',
 	#package : 'BV-Catalyst-DevTesting'
@@ -38,7 +39,7 @@ BVCFabricLocalHost >> configureFor: target settings: settings [
 	profile definition isEditor ifTrue: [
 		self placement: CFabricPlacement services.
 		self configureGateway: settings gateway verifyWith: [ :bytes :connection | settings verifiedAccount: bytes ].
-		gatewayConfiguration applicationClass: BVCFabricGateway;
+		gatewayConfiguration applicationClass: BVCFabricGateway; readinessEnabled: true;
 			allowedOperations: CFabricEditorContract operations; validateQuicConfiguration.
 		^ self ].
 	self placement: CFabricPlacement shared.
@@ -54,6 +55,12 @@ BVCFabricLocalHost >> editor: code bytes: bytes subject: subject session: sessio
 	routes first worker = routes second worker ifFalse: [ ^ {403. #[]. false} ].
 	^ CFabricEditorContract execute: code bytes: bytes subject: subject tenant: installation tenant
 		inventory: routes second session: session
+]
+
+{ #category : 'lifecycle' }
+BVCFabricLocalHost >> endEditorActivity [
+	editorActivity ifNotNil: [
+		[ editorActivity endEditorActivity ] ensure: [ editorActivity := nil ] ]
 ]
 
 { #category : 'initialization' }
@@ -81,9 +88,19 @@ BVCFabricLocalHost >> runtime [
 ]
 
 { #category : 'lifecycle' }
+BVCFabricLocalHost >> startRuntime [
+	"An editor profile serves interactive Play while the GT window is in the background."
+	(profile notNil and: [ profile definition isEditor ]) ifTrue: [
+		editorActivity := BVCFabricActivity new ].
+	^ [ editorActivity ifNotNil: [ editorActivity beginEditorActivity ].
+		super startRuntime ] ifCurtailed: [ self endEditorActivity ]
+]
+
+{ #category : 'lifecycle' }
 BVCFabricLocalHost >> stopRuntime [
 	| ready |
 	ready := stages notNil.
-	super stopRuntime.
-	ready ifTrue: [ profile checkpoint: partitions ]
+	[ super stopRuntime.
+	ready ifTrue: [ profile checkpoint: partitions ] ]
+		ensure: [ self endEditorActivity ]
 ]

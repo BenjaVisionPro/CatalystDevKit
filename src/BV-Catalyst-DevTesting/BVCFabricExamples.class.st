@@ -100,6 +100,38 @@ BVCFabricExamples >> distinctProofs [
 ]
 
 { #category : 'examples' }
+BVCFabricExamples >> editorActivity [
+	<gtExample>
+	| activity |
+	activity := BVCFabricActivity new.
+	self assert: activity isActive not.
+	[ activity beginEditorActivity.
+	self assert: activity isActive equals: Smalltalk os isMacOS ]
+		ensure: [ activity endEditorActivity ].
+	activity endEditorActivity.
+	self assert: activity isActive not.
+	^ activity
+]
+
+{ #category : 'examples' }
+BVCFabricExamples >> editorProgress [
+	<gtExample>
+	<noTest>
+	| target settings host gateway |
+	target := BVCFabricTarget targets detect: [ :each | each name = 'DevTesting' ].
+	settings := BVCFabricTarget settings.
+	host := (BVCFabricLocalHost on: CFabricInstallation new)
+		configureFor: target settings: settings; yourself.
+	gateway := host instVarNamed: 'gatewayConfiguration'.
+	self assert: gateway readinessEnabled.
+	self assert: gateway nativeProtocolVersion equals: 2.
+	self assert: gateway idleMillis > 0.
+	self assert: gateway allowedOperations equals: CFabricEditorContract operations.
+	self assert: gateway applicationClass equals: BVCFabricGateway.
+	^ target
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> homeCard [
 	<gtExample>
 	| panel card |

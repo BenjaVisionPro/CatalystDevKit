@@ -31,9 +31,15 @@ BVCFabricGateway >> editorReady [
 
 { #category : 'processing' }
 BVCFabricGateway >> execute: request using: producer [
+	| reply |
 	pending ifNil: [ ^ self replyWith: #[] status: 503 ].
 	(pending handles: request operation) ifFalse: [ ^ super execute: request using: producer ].
-	^ pending admit: request sessions: sessions ready: self editorReady
+	reply := pending admit: request sessions: sessions ready: self editorReady.
+	"Admission queues work for the next owner turn. The deferred response
+	can only signal completion after that turn has run."
+	reply isReady ifFalse: [
+		(producer progressSignalForKey: #connectQuic) ifNotNil: [ :signal | signal signal ] ].
+	^ reply
 ]
 
 { #category : 'processing' }
