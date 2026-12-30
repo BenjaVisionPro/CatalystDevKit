@@ -47,7 +47,7 @@ BVCFabricGateway >> progressUsing: producer [
 	super progressUsing: producer.
 	(pending isNil or: [ pending outstanding = 0 ]) ifTrue: [ ^ self ].
 	pending advanceWith: sessions ready: self editorReady
-		execute: [ :op :bytes :subject | owner editor: op bytes: bytes subject: subject session: editorSession ]
+		execute: [ :op :bytes :subject :connection | owner editor: op bytes: bytes subject: subject session: (editorSession , {connection. sessions}) ]
 		onError: [ :op :error | ('Editor operation ' , op asString , ' failed ' , error class name asString) traceCr ]
 ]
 
