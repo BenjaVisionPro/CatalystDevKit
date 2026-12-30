@@ -66,7 +66,7 @@ BVCFabricLocalHost >> endEditorActivity [
 { #category : 'initialization' }
 BVCFabricLocalHost >> initializeMessaging [
 	| saved |
-	saved := profile readCheckpoint.
+	saved := partitions.
 	partitions := Dictionary new.
 	routes do: [ :route | installation tenant withDataFor: route do: [ :data |
 		saved ifNotNil: [ data addAll: (saved at: route service) ].
@@ -93,6 +93,10 @@ BVCFabricLocalHost >> startRuntime [
 	(profile notNil and: [ profile definition isEditor ]) ifTrue: [
 		editorActivity := BVCFabricActivity new ].
 	^ [ editorActivity ifNotNil: [ editorActivity beginEditorActivity ].
+		"Decode the local snapshot before Runtime opens the Gateway socket.
+		Messaging installs these partitions once the service routes exist."
+		routes ifNotNil: [ self error: 'Use one host per activation' ].
+		partitions := profile readCheckpoint.
 		super startRuntime ] ifCurtailed: [ self endEditorActivity ]
 ]
 
