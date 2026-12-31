@@ -80,7 +80,7 @@ BVCFabricGateway >> openPlots: aStore profile: profile partitions: partitions wo
 	^ plotStore
 ]
 
-{ #category : 'processing' }
+{ #category : 'running' }
 BVCFabricGateway >> progressUsing: producer [
 	super progressUsing: producer.
 	plotStore
@@ -96,13 +96,13 @@ BVCFabricGateway >> progressUsing: producer [
 		advanceWith: sessions
 		ready: self editorReady
 		execute: [ :op :bytes :subject :connection |
-			owner
+			self withPlotWriterDo: [owner
 				editor: op
 				bytes: bytes
 				subject: subject
 				session: editorSession
 						, {connection.
-								sessions} ]
+								sessions} ] ]
 		onError: [ :op :error |
 			('Editor operation ' , op asString , ' failed ' , error class name asString)
 				traceCr ]
@@ -132,4 +132,15 @@ BVCFabricGateway >> retireConnection: connection [
 	super retireConnection: connection.
 	plotStore ifNotNil: [ plotStore disconnect: connection ].
 	pending ifNotNil: [ pending retireConnection: connection ]
+]
+
+{ #category : 'plotting' }
+BVCFabricGateway >> withPlotWriterDo: operation [
+    "Make the running writer available only during this serialized editor turn."
+    | leases key |
+    plotStore ifNil: [ ^ operation value ].
+    leases := editorSession first.
+    key := plotStore key.
+    leases at: key put: plotStore.
+    ^ [operation value] ensure: [leases removeKey: key ifAbsent: []]
 ]
