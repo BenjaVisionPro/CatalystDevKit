@@ -96,18 +96,81 @@ BVCFabricTarget class >> targets [
 ]
 
 { #category : 'storage' }
+BVCFabricTarget >> bindPlots: store partitions: partitions world: world grid: grid clock: clock sessions: sessions create: create active: active [
+	"The editor profile records the generation once. Only the plot record rotates on subsequent mutations."
+
+	| devices key existing marker token records persist installed prior |
+	world second = CFabricFirstPlanet device
+		ifFalse: [ self error: 'Unknown plotting device' ].
+	devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
+	(devices includesKey: world) ifFalse: [ self error: 'Unknown editor world' ].
+	key := world copyWith: #plotsV1.
+	existing := devices at: key ifAbsent: [ nil ].
+	create = (devices includesKey: key)
+		ifTrue: [ self error: 'Plot allocation mismatch' ].
+	marker := existing notNil and: [ existing first = #plotFileV1 ].
+	token := marker ifTrue: [ existing second ] ifFalse: [ UUID new asString36 ].
+	records := Dictionary new.
+	create
+		ifFalse: [ records
+				at: key
+				put: (marker ifTrue: [ self readPlots: token ] ifFalse: [ existing ]) ].
+	marker ifTrue: [ prior := records at: key ].
+	persist := [ active value ifFalse: [ self error: 'Editor stopped' ].
+		prior
+			ifNotNil: [ (self readPlots: token) = prior
+					ifFalse: [ self error: 'Stale plot checkpoint writer' ] ].
+		self checkpointPlots: (records at: key) token: token.
+		prior := records at: key ].
+	store
+		devices: records
+		world: world
+		grid: grid
+		clock: clock
+		sessions: sessions
+		checkpoint: persist.
+	create ifTrue: [ store create ] ifFalse: [ store recover ].
+	marker ifTrue: [ ^ store ].	"A validated legacy embedded graph migrates without changing its revision."
+	(create not and: [ (records at: key) == existing ]) ifTrue: [ persist value ].
+	installed := false.
+	devices
+		at: key
+		put: {#plotFileV1.
+				token}.
+	[ self checkpoint: partitions.
+	installed := true ]
+		ensure: [ installed
+				ifFalse: [ create
+						ifTrue: [ devices removeKey: key ]
+						ifFalse: [ devices at: key put: existing ] ] ].
+	^ store
+]
+
+{ #category : 'storage' }
 BVCFabricTarget >> checkpoint: partitions [
-	| file previous next snapshot |
-	file := self storeFile.
-	next := file withExtension: 'pending'.
-	previous := file withExtension: 'previous'.
-	snapshot := STON toString: {self checkpointVersion. name. partitions}.
+	| snapshot |
+	snapshot := STON
+			toString: {self checkpointVersion.
+					name.
+					partitions}.
 	(STON fromString: snapshot) third keys asSet = partitions keys asSet
 		ifFalse: [ self error: 'Local snapshot did not round trip' ].
-	next ensureDelete.
-	next writeStreamDo: [ :stream | stream nextPutAll: snapshot ].
-	file isFile ifTrue: [ previous ensureDelete. file moveTo: previous ].
-	next moveTo: self storeFile
+	self rotateSnapshot: snapshot at: self storeFile
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> checkpointPlots: record token: token [
+	| text |
+	text := STON
+			toString: {#plotsV1.
+					name.
+					token.
+					record}.
+	text utf8Encoded size > self plotFileLimit
+		ifTrue: [ self error: 'Plot file exceeds GT checkpoint budget' ].
+	(STON fromString: text) fourth = record
+		ifFalse: [ self error: 'Plot checkpoint did not round trip' ].
+	self rotateSnapshot: text at: (self plotFile: token)
 ]
 
 { #category : 'storage' }
@@ -257,6 +320,21 @@ BVCFabricTarget >> newLocalInstallation: settings [
 	^ installation
 ]
 
+{ #category : 'storage' }
+BVCFabricTarget >> plotFile: token [
+	((token isString and: [ token size between: 1 and: 36 ])
+		and: [ token allSatisfy: [ :ch | ch isAlphaNumeric ] ])
+		ifFalse: [ self error: 'Invalid plot checkpoint identifier' ].
+	^ self storeFile parent / (name , '.' , token , '.plots.ston')
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> plotFileLimit [
+	"Escaped payload plus profile, version and world identity."
+
+	^ 1048576 + 4096
+]
+
 { #category : 'accessing' }
 BVCFabricTarget >> printOn: aStream [
 	aStream nextPutAll: name; nextPutAll: ' · '; nextPutAll: self kind
@@ -280,6 +358,25 @@ BVCFabricTarget >> readCheckpoint [
 	^ saved third
 ]
 
+{ #category : 'storage' }
+BVCFabricTarget >> readPlots: token [
+	| file saved |
+	file := self plotFile: token.
+	file isFile
+		ifFalse: [ (file withExtension: 'pending') isFile
+				ifFalse: [ self error: 'Missing plot checkpoint' ].
+			file := file withExtension: 'previous' ].
+	file isFile ifFalse: [ self error: 'Missing plot checkpoint' ].
+	file size > self plotFileLimit
+		ifTrue: [ self error: 'Oversized plot checkpoint' ].
+	saved := STON fromString: file contents.
+	(saved size = 4
+		and: [ saved first = #plotsV1
+				and: [ saved second = name and: [ saved third = token ] ] ])
+		ifFalse: [ self error: 'Mismatched plot checkpoint' ].
+	^ saved fourth
+]
+
 { #category : 'lifecycle' }
 BVCFabricTarget >> refresh [
 	self isLocal ifFalse: [ | response |
@@ -290,6 +387,22 @@ BVCFabricTarget >> refresh [
 				at: 'configurationVersion' put: 0; yourself ].
 		report := response ].
 	^ self state
+]
+
+{ #category : 'storage' }
+BVCFabricTarget >> rotateSnapshot: snapshot at: destination [
+	"Keep the same pending and previous file protocol for the profile and its plot checkpoint."
+
+	| file previous next |
+	file := destination copy.
+	next := file withExtension: 'pending'.
+	previous := file withExtension: 'previous'.
+	next ensureDelete.
+	next writeStreamDo: [ :stream | stream nextPutAll: snapshot ].
+	file isFile
+		ifTrue: [ previous ensureDelete.
+			file moveTo: previous ].
+	next moveTo: destination
 ]
 
 { #category : 'lifecycle' }

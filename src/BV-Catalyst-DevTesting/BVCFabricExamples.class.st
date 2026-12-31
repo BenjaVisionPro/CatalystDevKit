@@ -172,12 +172,239 @@ BVCFabricExamples >> managementCard [
 ]
 
 { #category : 'examples' }
+BVCFabricExamples >> plotCheckpointSafety [
+	"Exercise cutover, stale writers, interruption and corrupt input in a disposable profile."
+
+	<gtExample>
+	<noTest>
+	| profile profileName files partitions devices key grid open store other token file previous pending |
+	profileName := 'PlotCheck-' , UUID new asString36.
+	profile := BVCFabricTarget new
+			initializeFrom: (Dictionary new
+					at: 'kind' put: 'GT';
+					at: 'name' put: profileName;
+					yourself).
+	files := {profile storeFile.
+			profile storeFile withExtension: 'pending'.
+			profile storeFile withExtension: 'previous'}.
+	(files anySatisfy: [ :f | f exists ])
+		ifTrue: [ self error: 'Test path already exists' ].
+
+	[ grid := BVCArchitectPlanetGridTest new referenceGrid.
+	key := {'editor-ada'.
+			CFabricFirstPlanet device.
+			#plotsV1}.
+	devices := Dictionary new.
+	devices
+		at: key
+		put: {1.
+				key first: 2.
+				8.
+				STON toString: (BVCArchitectPlotMap on: grid)}.
+
+	devices at: (key first: 2) put: #(0).
+	partitions := Dictionary new.
+	profile definition services
+		do: [ :s | partitions at: s asString put: Dictionary new ].
+	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
+	open := [ profile
+			bindPlots: BVCArchitectPlotStore new
+			partitions: partitions
+			world: (key first: 2)
+			grid: grid
+			clock: nil
+			sessions: nil
+			create: false
+			active: [ true ] ].
+	store := open value.
+	token := (devices at: key) second.
+	file := profile plotFile: token.
+	files := files
+			, {file.
+					file withExtension: 'previous'.
+					file withExtension: 'pending'}.
+
+	self assert: store revision = 8.
+	other := open value.
+	store
+		write: [ :m |
+			m
+				found: 'a'
+				named: 'Base'
+				owner: 'Ada'
+				beacon: 'w'
+				at: grid coreAddress ].
+	self
+		should: [ other
+				write: [ :m |
+					m
+						found: 'x'
+						named: 'Other'
+						owner: 'Grace'
+						beacon: 'b'
+						at: grid coreAddress ] ]
+		raise: Error.
+	self assert: open value revision = 9.
+	previous := file withExtension: 'previous'.
+	pending := file withExtension: 'pending'.
+	previous ensureDelete.
+	file copy moveTo: previous.
+	pending writeStreamDo: [ :out | out nextPutAll: 'incomplete' ].
+	self assert: open value revision = 9.
+	store
+		write: [ :m |
+			m
+				addBeacon: 'two'
+				at: grid coreAddress
+				in: 'a' ].
+	self assert: open value revision = 10.
+	file
+		writeStreamDo: [ :out |
+			out truncate.
+			out nextPutAll: (String new: profile plotFileLimit + 1 withAll: $a) ].
+	self should: [ open value ] raise: Error.
+	file
+		writeStreamDo: [ :out |
+			out truncate.
+			out nextPutAll: 'broken' ].
+	self should: [ open value ] raise: Error.
+	file ensureDelete.
+	self should: [ open value ] raise: Error.
+	^ true ] ensure: [ files do: [ :f | f ensureDelete ] ]
+]
+
+{ #category : 'benchmarking' }
+BVCFabricExamples >> plotCheckpointWidth: n applications: count [
+	"Measured on a disposable profile. Seed membership directly to keep construction time out of the samples."
+
+	| profile profileName files partitions devices grid key map a area plots open store file token original saves loads |
+	profileName := 'PlotCheck-' , UUID new asString36.
+	profile := BVCFabricTarget new
+			initializeFrom: (Dictionary new
+					at: 'kind' put: 'GT';
+					at: 'name' put: profileName;
+					yourself).
+	files := {profile storeFile.
+			profile storeFile withExtension: 'pending'.
+			profile storeFile withExtension: 'previous'}.
+	(files anySatisfy: [ :f | f exists ])
+		ifTrue: [ self error: 'Test path already exists' ].
+
+	[ grid := BVCArchitectPlanetGridTest new referenceGrid.
+	key := {'editor-ada'.
+			CFabricFirstPlanet device.
+			#plotsV1}.
+	map := BVCArchitectPlotMap on: grid.
+	a := grid
+			addressAtFace: #px
+			course: 1324
+			u: 0
+			v: 0.
+	map
+		found: 'city'
+		named: 'City'
+		owner: 'jupiter-player'
+		beacon: 'b'
+		at: a.
+	plots := map instVarNamed: 'byPlot'.
+	area := map areaAt: a.
+	0
+		to: n - 1
+		do: [ :i |
+			0
+				to: n - 1
+				do: [ :j |
+					plots
+						at: (grid
+								addressAtFace: #px
+								course: 1324
+								u: i * 8
+								v: j * 8)
+						put: area ] ].
+	1
+		to: count
+		do: [ :i |
+			| id |
+			id := i asString.
+			self
+				assert: (map
+						propose: (grid
+								addressAtFace: #px
+								course: 1324
+								u: n * 8
+								v: 0)
+						found: id
+						named: id
+						beacon: id
+						as: id
+						by: id) = #draft.
+			self assert: (map submit: id by: id) = #pending ].
+	devices := Dictionary new
+			at: key
+				put: {1.
+						key first: 2.
+						1.
+						map checkpointText};
+			yourself.
+
+	devices at: (key first: 2) put: #(0).
+	partitions := Dictionary new.
+	profile definition services
+		do: [ :s | partitions at: s asString put: Dictionary new ].
+	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
+	open := [ profile
+			bindPlots: BVCArchitectPlotStore new
+			partitions: partitions
+			world: (key first: 2)
+			grid: grid
+			clock: nil
+			sessions: nil
+			create: false
+			active: [ true ] ].
+	store := open value.
+	token := (devices at: key) second.
+	file := profile plotFile: token.
+	files := files
+			, {file.
+					file withExtension: 'previous'.
+					file withExtension: 'pending'}.
+	original := profile storeFile contents.
+	saves := OrderedCollection new.
+	loads := OrderedCollection new.
+	1
+		to: 6
+		do: [ :i |
+			| saving loading |
+			saving := [ store
+					write: [ :m |
+						m
+							setPermission: #connect
+							for: 'other'
+							to: (i odd ifTrue: [ #allow ] ifFalse: [ #ask ])
+							in: 'city'
+							by: 'jupiter-player' ] ] timeToRun.
+			loading := [ store := open value ] timeToRun.
+			self assert: store revision = (i + 1).
+			i > 1
+				ifTrue: [ saves add: saving asMicroseconds.
+					loads add: loading asMicroseconds ] ].
+	self assert: original = profile storeFile contents.
+	self assert: (profile storeFile withExtension: 'previous') exists not.
+	self assert: (store read: [ :m | (m plotsIn: 'city') size ]) = n squared.
+	^ {n squared.
+		count.
+		file size.
+		saves asArray.
+		loads asArray} ] ensure: [ files do: [ :f | f ensureDelete ] ]
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> plotRecovery [
 	"Isolated GT profile and verified test account. No active player data or connections."
 
 	<gtExample>
 	<noTest>
-	| profile profileName files partitions reopen gateway dispatcher user login logout grid world devices store events |
+	| profile profileName files partitions reopen gateway dispatcher user login logout grid world devices store events plotFile |
 	profileName := 'PlotCheck-' , UUID new asString36.
 	profile := BVCFabricTarget new
 			initializeFrom: (Dictionary new
@@ -227,19 +454,26 @@ BVCFabricExamples >> plotRecovery [
 		do: [ :service | partitions at: service asString put: Dictionary new ].
 	devices := Dictionary new.
 	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
+	devices at: world put: #(0).
 	events := OrderedCollection new.
 	store := gateway
 			openPlots: BVCArchitectPlotStore new
-			devices: devices
+			profile: profile
+			partitions: partitions
 			world: world
 			grid: grid
 			clock: nil
 			create: true
-			checkpoint: [ profile checkpoint: partitions ]
+			active: [ true ]
 			receive: [ :id :event :details |
 				events
 					add: {id.
 							event} ].
+	plotFile := profile plotFile: (devices at: (world copyWith: #plotsV1)) second.
+	files := files
+			, {plotFile.
+					plotFile withExtension: 'previous'.
+					plotFile withExtension: 'pending'}.
 	store
 		write: [ :m |
 			m
@@ -267,12 +501,13 @@ BVCFabricExamples >> plotRecovery [
 				verifyWith: [ :proof :id | user ].
 		store := gateway
 				openPlots: BVCArchitectPlotStore new
-				devices: devices
+				profile: profile
+				partitions: partitions
 				world: world
 				grid: grid
 				clock: nil
 				create: false
-				checkpoint: [ profile checkpoint: partitions ]
+				active: [ true ]
 				receive: [ :id :event :details |
 					events
 						add: {id.

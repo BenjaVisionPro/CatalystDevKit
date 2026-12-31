@@ -63,19 +63,18 @@ BVCFabricGateway >> execute: request using: producer [
 ]
 
 { #category : 'plotting' }
-BVCFabricGateway >> openPlots: aStore devices: devices world: key grid: grid clock: clock create: create checkpoint: persist receive: receiver [
-	"Called on the GT editor owner. Only an explicit first allocation may create missing coverage."
-
+BVCFabricGateway >> openPlots: aStore profile: profile partitions: partitions world: key grid: grid clock: clock create: create active: active receive: receiver [
 	sessions ifNil: [ self error: 'Gateway not bound' ].
 	plotStore ifNotNil: [ self error: 'Plotting already open' ].
-	aStore
-		devices: devices
+	profile
+		bindPlots: aStore
+		partitions: partitions
 		world: key
 		grid: grid
 		clock: clock
 		sessions: sessions
-		checkpoint: persist.
-	create ifTrue: [ aStore create ] ifFalse: [ aStore recover ].
+		create: create
+		active: active.
 	plotReceiver := receiver.
 	plotStore := aStore.
 	^ plotStore

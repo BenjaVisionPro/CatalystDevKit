@@ -92,22 +92,18 @@ BVCFabricLocalHost >> name [
 BVCFabricLocalHost >> openPlots: aStore for: worldOwner grid: grid create: create receive: receiver [
 	"GT editor writer only. The world storage owner is independent of the connected applicant."
 
-	| devices key |
 	(self isRunning and: [ profile definition isEditor and: [ gateway notNil ] ])
 		ifFalse: [ self error: 'Editor Gateway is unavailable' ].
-	devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
-	key := {worldOwner.
-			CFabricFirstPlanet device}.
-	(devices includesKey: key) ifFalse: [ self error: 'Unknown editor world' ].
 	^ gateway
 		openPlots: aStore
-		devices: devices
-		world: key
+		profile: profile
+		partitions: partitions
+		world: {worldOwner.
+				CFabricFirstPlanet device}
 		grid: grid
 		clock: nil
 		create: create
-		checkpoint: [ self isRunning ifFalse: [ self error: 'Editor stopped' ].
-			profile checkpoint: partitions ]
+		active: [ self isRunning ]
 		receive: receiver
 ]
 
