@@ -172,6 +172,138 @@ BVCFabricExamples >> managementCard [
 ]
 
 { #category : 'examples' }
+BVCFabricExamples >> plotRecovery [
+	"Isolated GT profile and verified test account. No active player data or connections."
+
+	<gtExample>
+	<noTest>
+	| profile profileName files partitions reopen gateway dispatcher user login logout grid world devices store events |
+	profileName := 'PlotCheck-' , UUID new asString36.
+	profile := BVCFabricTarget new
+			initializeFrom: (Dictionary new
+					at: 'kind' put: 'GT';
+					at: 'name' put: profileName;
+					yourself).
+	files := {profile storeFile.
+			profile storeFile withExtension: 'pending'.
+			profile storeFile withExtension: 'previous'}.
+	(files anySatisfy: [ :f | f exists ])
+		ifTrue: [ self error: 'Test path already exists' ].
+	[ dispatcher := CFabricDispatcher new
+			initializePath: (CCQuicRequest new
+					operation: 201;
+					yourself)
+			send: nil
+			receive: nil
+			capacity: 1
+			timeoutMillis: 500.
+	user := CUUser new
+			userIdentifier: 'editor-ada';
+			yourself.
+	gateway := BVCFabricGateway new
+			bind: {dispatcher}
+			verifyWith: [ :proof :id | user ].
+	login := [ :conn |
+		(gateway
+			execute: (CCQuicRequest new
+					operation: 101;
+					connectionIdentifier: conn;
+					body: (ByteArray new: 64 withAll: 97);
+					yourself)
+			using: nil) response second ].
+	logout := [ :conn |
+		(gateway
+			execute: (CCQuicRequest new
+					operation: 102;
+					connectionIdentifier: conn;
+					body: #[];
+					yourself)
+			using: nil) response second ].
+	grid := BVCArchitectPlanetGridTest new referenceGrid.
+	world := {'editor-ada'.
+			CFabricFirstPlanet device}.
+	partitions := Dictionary new.
+	profile definition services
+		do: [ :service | partitions at: service asString put: Dictionary new ].
+	devices := Dictionary new.
+	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
+	events := OrderedCollection new.
+	store := gateway
+			openPlots: BVCArchitectPlotStore new
+			devices: devices
+			world: world
+			grid: grid
+			clock: nil
+			create: true
+			checkpoint: [ profile checkpoint: partitions ]
+			receive: [ :id :event :details |
+				events
+					add: {id.
+							event} ].
+	store
+		write: [ :m |
+			m
+				found: 'a'
+				named: 'Base'
+				owner: 'editor-ada'
+				beacon: 'b'
+				at: grid coreAddress.
+			m
+				propose: (grid
+						addressAtFace: #px
+						course: 4
+						u: 0
+						v: 0)
+				found: 'j'
+				named: 'Hill'
+				beacon: 'j'
+				as: 'r'
+				by: 'jupiter-player'.
+			m submit: 'r' by: 'jupiter-player' ].
+	reopen := [ partitions := profile readCheckpoint.
+		devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
+		gateway := BVCFabricGateway new
+				bind: {dispatcher}
+				verifyWith: [ :proof :id | user ].
+		store := gateway
+				openPlots: BVCArchitectPlotStore new
+				devices: devices
+				world: world
+				grid: grid
+				clock: nil
+				create: false
+				checkpoint: [ profile checkpoint: partitions ]
+				receive: [ :id :event :details |
+					events
+						add: {id.
+								event} ] ].
+	self assert: (login value: 1) = 0.
+	self assert: (logout value: 1) = 0.
+	reopen value.
+	self assert: (login value: 2) = 0.
+	self assert: events size = 2.
+	self assert: events first last = events last last.
+	self assert: (gateway acknowledgePlotNotice: events last last on: 2).
+	self assert: (logout value: 2) = 0.
+	reopen value.
+	self assert: (login value: 3) = 0.
+	self assert: events size = 2.
+	self
+		assert: (store
+				write: [ :m |
+					m
+						respond: #approve
+						to: 'r'
+						by: 'editor-ada' ]) = #approved.
+	self assert: events last last = #('r' approved 'editor-ada').
+	reopen value.
+	self assert: (store read: [ :m | m statusOf: 'r' ]) = #approved.
+	^ events asArray ]
+		ensure: [ dispatcher ifNotNil: [ dispatcher close ].
+			files do: [ :f | f ensureDelete ] ]
+]
+
+{ #category : 'examples' }
 BVCFabricExamples >> projectProfiles [
 	<gtExample>
 	<noTest>

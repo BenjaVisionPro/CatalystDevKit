@@ -32,6 +32,12 @@ BVCFabricLocalHost class >> stopProfile: name [
 		ActiveHost := nil ]
 ]
 
+{ #category : 'plotting' }
+BVCFabricLocalHost >> acknowledgePlotNotice: event on: connection [
+	^ self isRunning
+		and: [ gateway notNil and: [ gateway acknowledgePlotNotice: event on: connection ] ]
+]
+
 { #category : 'configuration' }
 BVCFabricLocalHost >> configureFor: target settings: settings [
 	profile := target.
@@ -80,6 +86,29 @@ BVCFabricLocalHost >> initializeMessaging [
 { #category : 'accessing' }
 BVCFabricLocalHost >> name [
 	^ profile name
+]
+
+{ #category : 'plotting' }
+BVCFabricLocalHost >> openPlots: aStore for: worldOwner grid: grid create: create receive: receiver [
+	"GT editor writer only. The world storage owner is independent of the connected applicant."
+
+	| devices key |
+	(self isRunning and: [ profile definition isEditor and: [ gateway notNil ] ])
+		ifFalse: [ self error: 'Editor Gateway is unavailable' ].
+	devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
+	key := {worldOwner.
+			CFabricFirstPlanet device}.
+	(devices includesKey: key) ifFalse: [ self error: 'Unknown editor world' ].
+	^ gateway
+		openPlots: aStore
+		devices: devices
+		world: key
+		grid: grid
+		clock: nil
+		create: create
+		checkpoint: [ self isRunning ifFalse: [ self error: 'Editor stopped' ].
+			profile checkpoint: partitions ]
+		receive: receiver
 ]
 
 { #category : 'accessing' }
