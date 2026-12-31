@@ -213,6 +213,51 @@ result := call value:id value:1.
     ^ true
 ]
 
+{ #category : 'plotting' }
+BVCFabricExamples >> plotBeaconPermissions [
+    <gtExample>
+    <noTest>
+    | actor device world store grid session service call result id root devices view placement |
+actor:='editor-grace'.
+device:=CFabricFirstPlanet device.
+world:={actor. device}.
+devices:=Dictionary new.
+id := '11111111111111111111111111111111'.
+root := STONJSON fromString:'{"format":8,"accessFormat":5,"players":{"editor-grace":{"issued":10,"kits":[["11111111111111111111111111111111","Beacon",1,false]]}},"devices":{},"cuts":[],"loose":{}}'.
+devices at:world put:{1. STONJSON toString:root. ''}.
+devices at:(world copyWith:#landformV2) put: CFabricLandform new.
+devices at:(world copyWith:#buildingsV1) put:CPlacedBlockStore new.
+grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
+store := BVCArchitectPlotStore new devices:devices world:world grid:grid clock:nil sessions:nil checkpoint:[true].
+store create.
+view:=CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
+session := {Dictionary new at: world put: 'lease'; at: store key put: store; yourself. Dictionary new}.
+service := CFabricEditorService new bind: view session: session.
+placement:=STONJSON fromString:'{"definition":"Beacon","owner":"editor-grace","capacity":1,"globalAccess":0,"grants":{},"blocksOnly":false,"position":"X=0.000 Y=0.000 Z=132555.123","rotation":"X=0 Y=0 Z=0 W=1","grid":"planet","cell":[4,1325,1024,1024]}'.
+call := [:kit :rev | service planetReply: (STONJSON toString:{device. 'lease'. rev. '12345678901234567890123456789012'. 'place-beacon-v1'. {kit.placement.'Home'}}) utf8Encoded owner:actor session:session].
+result := call value:id value:1.
+    self assert:result second=0.
+    call := [:args :rev|service planetReply:(STONJSON toString:{device.'lease'.rev.id.'plot-permissions-v1'.args}) utf8Encoded owner:actor session:session].
+    result:=call value:{id.#('Ada').''.'manage'.'allow'} value:2.
+    self assert:result second=400.
+    self assert:store revision=2.
+    result:=call value:{id.#('Ada').'Ada'.'manage'.'allow'} value:2.
+    self assert:result second=0.
+    self assert:(call value:{id.#('Ada').'Ada'.'manage'.'deny'} value:2) second=409.
+    result:=call value:{id.#()} value:0.
+    self assert:((STONJSON fromString:result first utf8Decoded) second includes:#('Ada' 'manage' 'allow' 'allow')).
+    result:=service planetReply:(STONJSON toString:{device.'lease'.2.id.'remove-beacon-v1'.{id.id.3.'Ada'}}) utf8Encoded owner:actor session:session.
+    self assert:result second=403.
+    self assert:store revision=3.
+    self assert:(devices at:world) first=2.
+    self assert:(service beaconPermissions:{device.'lease'.3.id.'plot-permissions-v1'.{id.#()}} from:store subject:'Ada') second=403.
+    self assert:(service beaconReply:{device.'lease'.3.id.'plot-beacon-v1'.{id.42}} from:store subject:'Ada') second=0.
+    self assert:(call value:{id.#().'Ada'.'manage'.'inherit'} value:4) second=0.
+    self assert:(service beaconReply:{device.'lease'.5.id.'plot-beacon-v1'.{id.55}} from:store subject:'Ada') second=403.
+    self assert:(call value:{id.#().'Ada'.'build'.'allow'} value:5) second=403.
+    ^ true
+]
+
 { #category : 'examples' }
 BVCFabricExamples >> plotCheckpointSafety [
 	"Exercise cutover, stale writers, interruption and corrupt input in a disposable profile."
