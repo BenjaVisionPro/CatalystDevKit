@@ -175,7 +175,7 @@ BVCFabricExamples >> managementCard [
 BVCFabricExamples >> plotBeacon [
     <gtExample>
     <noTest>
-    | actor device world store grid session service call result id root devices view placement |
+    | actor device world store session service call result id root devices view placement |
 actor:='editor-grace'.
 device:=CFabricFirstPlanet device.
 world:={actor. device}.
@@ -185,26 +185,26 @@ root := STONJSON fromString:'{"format":8,"accessFormat":5,"players":{"editor-gra
 devices at:world put:{1. STONJSON toString:root. ''}.
 devices at:(world copyWith:#landformV2) put: CFabricLandform new.
 devices at:(world copyWith:#buildingsV1) put:CPlacedBlockStore new.
-grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
-store := BVCArchitectPlotStore new devices:devices world:world grid:grid clock:nil sessions:nil checkpoint:[true].
-store create.
 view:=CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
-session := {Dictionary new at: world put: 'lease'; at: store key put: store; yourself. Dictionary new}.
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
 service := CFabricEditorService new bind: view session: session.
 placement:=STONJSON fromString:'{"definition":"Beacon","owner":"editor-grace","capacity":1,"globalAccess":0,"grants":{},"blocksOnly":false,"position":"X=0.000 Y=0.000 Z=132555.123","rotation":"X=0 Y=0 Z=0 W=1","grid":"planet","cell":[4,1325,1024,1024]}'.
 call := [:kit :rev | service planetReply: (STONJSON toString:{device. 'lease'. rev. '12345678901234567890123456789012'. 'place-beacon-v1'. {kit.placement.'Home'}}) utf8Encoded owner:actor session:session].
+self assert: (view hasPlotRecordFor:actor) not.
 result := call value:id value:1.
+store := view plotRecordFor:actor.
+self assert:store revision=1.
     self assert: result second = 0.
     self assert: (call value:id value:1) second = 0.
     self assert: (call value:'22222222222222222222222222222222' value:2) second = 403.
     self assert: (devices at:world) first = 2.
     self assert: (service storageReply:119 fields:{device.'lease'.2.id.STONJSON toString:root} forVerifiedUser:actor) last = 409.
     self assert: (devices at:world) first = 2.
-    result := service planetReply:(STONJSON toString:{device.'lease'.2.id.'plot-beacon-v1'.{id.255}}) utf8Encoded owner:actor session:session.
-    self assert:(STONJSON fromString:result first utf8Decoded) = #(3 'Home' 255 1).
-    self assert:(service planetReply:(STONJSON toString:{device.'lease'.2.id.'plot-beacon-v1'.{id.1}}) utf8Encoded owner:actor session:session) last = 409.
+    result := service planetReply:(STONJSON toString:{device.'lease'.1.id.'plot-beacon-v1'.{id.255}}) utf8Encoded owner:actor session:session.
+    self assert:(STONJSON fromString:result first utf8Decoded) = #(2 'Home' 255 1).
+    self assert:(service planetReply:(STONJSON toString:{device.'lease'.1.id.'plot-beacon-v1'.{id.1}}) utf8Encoded owner:actor session:session) last = 409.
     call := [:kind :rev | service planetReply:(STONJSON toString:{device.'lease'.rev.id.kind.
-        kind='remove-beacon-v1' ifTrue:[{id.id.3}] ifFalse:[{id.id}]}) utf8Encoded owner:actor session:session].
+        kind='remove-beacon-v1' ifTrue:[{id.id.2}] ifFalse:[{id.id}]}) utf8Encoded owner:actor session:session].
     self assert:(call value:'remove-beacon-v1' value:2) second = 0.
     self assert:(store read:[:map|(map areaForBeacon:id) isNil]).
     self assert:(call value:'collect-beacon-v1' value:3) second = 0.
@@ -217,7 +217,7 @@ result := call value:id value:1.
 BVCFabricExamples >> plotBeaconPermissions [
     <gtExample>
     <noTest>
-    | actor device world store grid session service call result id root devices view placement |
+    | actor device world store session service call result id root devices view member placement |
 actor:='editor-grace'.
 device:=CFabricFirstPlanet device.
 world:={actor. device}.
@@ -227,262 +227,36 @@ root := STONJSON fromString:'{"format":8,"accessFormat":5,"players":{"editor-gra
 devices at:world put:{1. STONJSON toString:root. ''}.
 devices at:(world copyWith:#landformV2) put: CFabricLandform new.
 devices at:(world copyWith:#buildingsV1) put:CPlacedBlockStore new.
-grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
-store := BVCArchitectPlotStore new devices:devices world:world grid:grid clock:nil sessions:nil checkpoint:[true].
-store create.
 view:=CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
-session := {Dictionary new at: world put: 'lease'; at: store key put: store; yourself. Dictionary new}.
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
 service := CFabricEditorService new bind: view session: session.
 placement:=STONJSON fromString:'{"definition":"Beacon","owner":"editor-grace","capacity":1,"globalAccess":0,"grants":{},"blocksOnly":false,"position":"X=0.000 Y=0.000 Z=132555.123","rotation":"X=0 Y=0 Z=0 W=1","grid":"planet","cell":[4,1325,1024,1024]}'.
 call := [:kit :rev | service planetReply: (STONJSON toString:{device. 'lease'. rev. '12345678901234567890123456789012'. 'place-beacon-v1'. {kit.placement.'Home'}}) utf8Encoded owner:actor session:session].
+self assert: (view hasPlotRecordFor:actor) not.
 result := call value:id value:1.
+store := view plotRecordFor:actor.
+self assert:store revision=1.
     self assert:result second=0.
     call := [:args :rev|service planetReply:(STONJSON toString:{device.'lease'.rev.id.'plot-permissions-v1'.args}) utf8Encoded owner:actor session:session].
-    result:=call value:{id.#('Ada').''.'manage'.'allow'} value:2.
+    result:=call value:{id.#('Ada').''.'manage'.'allow'} value:1.
     self assert:result second=400.
-    self assert:store revision=2.
-    result:=call value:{id.#('Ada').'Ada'.'manage'.'allow'} value:2.
+    self assert:store revision=1.
+    result:=call value:{id.#('Ada').'Ada'.'manage'.'allow'} value:1.
     self assert:result second=0.
-    self assert:(call value:{id.#('Ada').'Ada'.'manage'.'deny'} value:2) second=409.
+    self assert:(call value:{id.#('Ada').'Ada'.'manage'.'deny'} value:1) second=409.
     result:=call value:{id.#()} value:0.
     self assert:((STONJSON fromString:result first utf8Decoded) second includes:#('Ada' 'manage' 'allow' 'allow')).
-    result:=service planetReply:(STONJSON toString:{device.'lease'.2.id.'remove-beacon-v1'.{id.id.3.'Ada'}}) utf8Encoded owner:actor session:session.
+    result:=service planetReply:(STONJSON toString:{device.'lease'.2.id.'remove-beacon-v1'.{id.id.2.'Ada'}}) utf8Encoded owner:actor session:session.
     self assert:result second=403.
-    self assert:store revision=3.
+    self assert:store revision=2.
     self assert:(devices at:world) first=2.
-    self assert:(service beaconPermissions:{device.'lease'.3.id.'plot-permissions-v1'.{id.#()}} from:store subject:'Ada') second=403.
-    self assert:(service beaconReply:{device.'lease'.3.id.'plot-beacon-v1'.{id.42}} from:store subject:'Ada') second=0.
-    self assert:(call value:{id.#().'Ada'.'manage'.'inherit'} value:4) second=0.
-    self assert:(service beaconReply:{device.'lease'.5.id.'plot-beacon-v1'.{id.55}} from:store subject:'Ada') second=403.
-    self assert:(call value:{id.#().'Ada'.'build'.'allow'} value:5) second=403.
+    member := CFabricEditorService new bind: (CFabricEditorStore new bind: CIInventorySnapshotStore new player:'Ada' subject:'Ada' devices:devices) session:session.
+    self assert:(member beaconPermissions:{device.'lease'.2.id.'plot-permissions-v1'.{id.#()}} from:store subject:'Ada') second=403.
+    self assert:(member beaconReply:{device.'lease'.2.id.'plot-beacon-v1'.{id.42}} from:store subject:'Ada') second=0.
+    self assert:(call value:{id.#().'Ada'.'manage'.'inherit'} value:3) second=0.
+    self assert:(member beaconReply:{device.'lease'.4.id.'plot-beacon-v1'.{id.55}} from:store subject:'Ada') second=403.
+    self assert:(call value:{id.#().'Ada'.'build'.'allow'} value:4) second=403.
     ^ true
-]
-
-{ #category : 'examples' }
-BVCFabricExamples >> plotCheckpointSafety [
-	"Exercise cutover, stale writers, interruption and corrupt input in a disposable profile."
-
-	<gtExample>
-	<noTest>
-	| profile profileName files partitions devices key grid open store other token file previous pending |
-	profileName := 'PlotCheck-' , UUID new asString36.
-	profile := BVCFabricTarget new
-			initializeFrom: (Dictionary new
-					at: 'kind' put: 'GT';
-					at: 'name' put: profileName;
-					yourself).
-	files := {profile storeFile.
-			profile storeFile withExtension: 'pending'.
-			profile storeFile withExtension: 'previous'}.
-	(files anySatisfy: [ :f | f exists ])
-		ifTrue: [ self error: 'Test path already exists' ].
-
-	[ grid := BVCArchitectPlanetGridTest new referenceGrid.
-	key := {'editor-ada'.
-			CFabricFirstPlanet device.
-			#plotsV1}.
-	devices := Dictionary new.
-	devices
-		at: key
-		put: {1.
-				key first: 2.
-				8.
-				STON toString: (BVCArchitectPlotMap on: grid)}.
-
-	devices at: (key first: 2) put: #(0).
-	partitions := Dictionary new.
-	profile definition services
-		do: [ :s | partitions at: s asString put: Dictionary new ].
-	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
-	open := [ profile
-			bindPlots: BVCArchitectPlotStore new
-			partitions: partitions
-			world: (key first: 2)
-			grid: grid
-			clock: nil
-			sessions: nil
-			create: false
-			active: [ true ] ].
-	store := open value.
-	token := (devices at: key) second.
-	file := profile plotFile: token.
-	files := files
-			, {file.
-					file withExtension: 'previous'.
-					file withExtension: 'pending'}.
-
-	self assert: store revision = 8.
-	other := open value.
-	store
-		write: [ :m |
-			m
-				found: 'a'
-				named: 'Base'
-				owner: 'Ada'
-				beacon: 'w'
-				at: grid coreAddress ].
-	self
-		should: [ other
-				write: [ :m |
-					m
-						found: 'x'
-						named: 'Other'
-						owner: 'Grace'
-						beacon: 'b'
-						at: grid coreAddress ] ]
-		raise: Error.
-	self assert: open value revision = 9.
-	previous := file withExtension: 'previous'.
-	pending := file withExtension: 'pending'.
-	previous ensureDelete.
-	file copy moveTo: previous.
-	pending writeStreamDo: [ :out | out nextPutAll: 'incomplete' ].
-	self assert: open value revision = 9.
-	store
-		write: [ :m |
-			m
-				addBeacon: 'two'
-				at: grid coreAddress
-				in: 'a' ].
-	self assert: open value revision = 10.
-	file
-		writeStreamDo: [ :out |
-			out truncate.
-			out nextPutAll: (String new: profile plotFileLimit + 1 withAll: $a) ].
-	self should: [ open value ] raise: Error.
-	file
-		writeStreamDo: [ :out |
-			out truncate.
-			out nextPutAll: 'broken' ].
-	self should: [ open value ] raise: Error.
-	file ensureDelete.
-	self should: [ open value ] raise: Error.
-	^ true ] ensure: [ files do: [ :f | f ensureDelete ] ]
-]
-
-{ #category : 'benchmarking' }
-BVCFabricExamples >> plotCheckpointWidth: n applications: count [
-	"Measured on a disposable profile. Seed membership directly to keep construction time out of the samples."
-
-	| profile profileName files partitions devices grid key map a area plots open store file token original saves loads |
-	profileName := 'PlotCheck-' , UUID new asString36.
-	profile := BVCFabricTarget new
-			initializeFrom: (Dictionary new
-					at: 'kind' put: 'GT';
-					at: 'name' put: profileName;
-					yourself).
-	files := {profile storeFile.
-			profile storeFile withExtension: 'pending'.
-			profile storeFile withExtension: 'previous'}.
-	(files anySatisfy: [ :f | f exists ])
-		ifTrue: [ self error: 'Test path already exists' ].
-
-	[ grid := BVCArchitectPlanetGridTest new referenceGrid.
-	key := {'editor-ada'.
-			CFabricFirstPlanet device.
-			#plotsV1}.
-	map := BVCArchitectPlotMap on: grid.
-	a := grid
-			addressAtFace: #px
-			course: 1324
-			u: 0
-			v: 0.
-	map
-		found: 'city'
-		named: 'City'
-		owner: 'jupiter-player'
-		beacon: 'b'
-		at: a.
-	plots := map instVarNamed: 'byPlot'.
-	area := map areaAt: a.
-	0
-		to: n - 1
-		do: [ :i |
-			0
-				to: n - 1
-				do: [ :j |
-					plots
-						at: (grid
-								addressAtFace: #px
-								course: 1324
-								u: i * 8
-								v: j * 8)
-						put: area ] ].
-	1
-		to: count
-		do: [ :i |
-			| id |
-			id := i asString.
-			self
-				assert: (map
-						propose: (grid
-								addressAtFace: #px
-								course: 1324
-								u: n * 8
-								v: 0)
-						found: id
-						named: id
-						beacon: id
-						as: id
-						by: id) = #draft.
-			self assert: (map submit: id by: id) = #pending ].
-	devices := Dictionary new
-			at: key
-				put: {1.
-						key first: 2.
-						1.
-						map checkpointText};
-			yourself.
-
-	devices at: (key first: 2) put: #(0).
-	partitions := Dictionary new.
-	profile definition services
-		do: [ :s | partitions at: s asString put: Dictionary new ].
-	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
-	open := [ profile
-			bindPlots: BVCArchitectPlotStore new
-			partitions: partitions
-			world: (key first: 2)
-			grid: grid
-			clock: nil
-			sessions: nil
-			create: false
-			active: [ true ] ].
-	store := open value.
-	token := (devices at: key) second.
-	file := profile plotFile: token.
-	files := files
-			, {file.
-					file withExtension: 'previous'.
-					file withExtension: 'pending'}.
-	original := profile storeFile contents.
-	saves := OrderedCollection new.
-	loads := OrderedCollection new.
-	1
-		to: 6
-		do: [ :i |
-			| saving loading |
-			saving := [ store
-					write: [ :m |
-						m
-							setPermission: #connect
-							for: 'other'
-							to: (i odd ifTrue: [ #allow ] ifFalse: [ #ask ])
-							in: 'city'
-							by: 'jupiter-player' ] ] timeToRun.
-			loading := [ store := open value ] timeToRun.
-			self assert: store revision = (i + 1).
-			i > 1
-				ifTrue: [ saves add: saving asMicroseconds.
-					loads add: loading asMicroseconds ] ].
-	self assert: original = profile storeFile contents.
-	self assert: (profile storeFile withExtension: 'previous') exists not.
-	self assert: (store read: [ :m | (m plotsIn: 'city') size ]) = n squared.
-	^ {n squared.
-		count.
-		file size.
-		saves asArray.
-		loads asArray} ] ensure: [ files do: [ :f | f ensureDelete ] ]
 ]
 
 { #category : 'plotting' }
@@ -499,19 +273,19 @@ BVCFabricExamples >> plotEditPermissions [
     regions := CPlacedBlockStore new.
     devices at: (world copyWith: #buildingsV1) put: regions.
     grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
-    writer := BVCArchitectPlotStore new devices: devices world: world grid: grid clock: nil sessions: nil checkpoint: [true].
-    writer create.
-    writer apply: [ :map |
+    writer := CFabricPlotRecord new world: world grid: grid.
+    devices at: (world copyWith: #plotsV1) put: writer.
+    writer apply: [ :map :owner |
         self assert: (map found: 'home' named: 'Home' owner: 'editor-ada' beacon: 'one'
-            at: (map surveyAddress: #(4 1327 899 1203))) isAllowed ].
+            at: (map surveyAddress: #(4 1327 899 1203))) isAllowed ] by: actor grid: grid.
     view := CFabricEditorStore new bind: CIInventorySnapshotStore new player: actor subject: actor devices: devices.
     view replaceRows: {
         CIInventoryBuildingStackSummary stack: 'glass' definition: 'GlassPane' name: 'Glass' count: 3.
         CIInventoryBuildingStackSummary stack: 'stone' definition: 'GraniteBlock' name: 'Stone' count: 3} forOwner: actor.
-    session := {Dictionary new at: world put: 'lease'; at: writer key put: writer; yourself. Dictionary new}.
+    session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
     service := CFabricEditorService new bind: view session: session.
-    allow := [ :action :rule | writer apply: [ :map |
-        self assert: (map setPermission: action for: actor to: rule in: 'home' by: 'editor-ada') isAllowed ] ].
+    allow := [ :action :rule | writer apply: [ :map :owner |
+        self assert: (map setPermission: action for: actor to: rule in: 'home' by: 'editor-ada') isAllowed ] by: actor grid: grid ].
     call := [ :kind :args :revision |
         (service planetReply: (STONJSON toString: {device. 'lease'. revision. '11111111111111111111111111111111'. kind. args})
             utf8Encoded owner: actor session: session) last ].
@@ -558,40 +332,42 @@ BVCFabricExamples >> plotEditPermissions [
         pocket := #('pocket-door-v1' 0 500 #(#(4 1327 899 1208)) #() 0).
         self assert: (map allows: #fixtures by: actor at: (map surveyAddress: pocket fourth first)).
         self assert: (regions allowsFit: pocket action: #fixtures by: actor plots: map) not ].
-    session first removeKey: writer key.
+    devices at: (world copyWith: #plotsV1) put: #(#plotFileV1).
     self assert: (service allowsEdit: 'place' data: block by: actor owner: actor regions: regions) not.
     ^ true
 ]
 
-{ #category : 'examples' }
+{ #category : 'plotting' }
 BVCFabricExamples >> plotOnlineAnswers [
     <gtExample>
     <noTest>
-    | actor device world store grid session service call result |
+    | actor device world devices view store grid session service call result |
 actor := 'Jupiter'.
 device := CFabricFirstPlanet device.
 world := {actor. device}.
 grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
-store := BVCArchitectPlotStore new devices: Dictionary new world: world grid: grid clock: nil sessions: nil checkpoint: [true].
-store create.
-store apply: [:map |
+devices := Dictionary new at:world put:#(1); yourself.
+view := CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
+store := CFabricPlotRecord new world: world grid: grid.
+    devices at: (world copyWith: #plotsV1) put: store.
+store apply: [:map :owner |
  map found: 'west' named: 'West' owner: actor beacon: 'one' at: (map surveyAddress: #(4 1325 800 800)).
- map found: 'east' named: 'East' owner: 'Grace' beacon: 'two' at: (map surveyAddress: #(4 1325 816 800))].
-session := {Dictionary new at: world put: 'lease'; at: store key put: store; yourself. Dictionary new}.
-service := CFabricEditorService new bind: nil session: session.
-store apply: [:map | map surveyEdit: (map surveyAddress:#(4 1325 808 800)) standing:(map surveyAddress:#(4 1325 816 800))
-    by:'Grace' adding:true area:'east' request:'test'].
+ map found: 'east' named: 'East' owner: 'Grace' beacon: 'two' at: (map surveyAddress: #(4 1325 816 800))] by: actor grid:grid.
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
+service := CFabricEditorService new bind: view session: session.
+store apply: [:map :owner | map surveyEdit: (map surveyAddress:#(4 1325 808 800)) standing:(map surveyAddress:#(4 1325 816 800))
+    by:'Grace' adding:true area:'east' request:'test'] by:actor grid:grid.
 call := [:args :rev |
     service planetReply: (STONJSON toString:{device. 'lease'. rev. '12345678901234567890123456789012'. 'plot-notice-v1'. args}) utf8Encoded owner:actor session:session].
 result := call value:#() value:0.
 
     self assert: (STONJSON fromString: result first utf8Decoded) second first third = 'Grace'.
-    self assert: (call value: #('test' 'pending' 'deny') value: 2) second = 409.
-    result := call value: #('test' 'pending' 'allow') value: 3.
+    self assert: (call value: #('test' 'pending' 'deny') value: 1) second = 409.
+    result := call value: #('test' 'pending' 'allow') value: 2.
     self assert: (STONJSON fromString: result first utf8Decoded) second first second = 'approved'.
     self assert: (store read: [:map | ((map areaNamedById: 'west') permissionFor: 'Grace' action: #connect) = #allow]).
     self assert: (store read: [:map | ((map areaNamedById: 'west') permissionFor: 'Grace' action: #reserve) = #ask]).
-    result := call value: #('test' 'approved' 'ack') value: 4.
+    result := call value: #('test' 'approved' 'ack') value: 3.
     self assert: (STONJSON fromString: result first utf8Decoded) second isEmpty.
     ^ true
 ]
@@ -602,7 +378,7 @@ BVCFabricExamples >> plotRecovery [
 
 	<gtExample>
 	<noTest>
-	| profile profileName files partitions reopen gateway dispatcher user login logout grid world devices store events plotFile |
+	| profile profileName files partitions restored world devices record actor view session service call result id root placement device |
 	profileName := 'PlotCheck-' , UUID new asString36.
 	profile := BVCFabricTarget new
 			initializeFrom: (Dictionary new
@@ -614,158 +390,129 @@ BVCFabricExamples >> plotRecovery [
 			profile storeFile withExtension: 'previous'}.
 	(files anySatisfy: [ :f | f exists ])
 		ifTrue: [ self error: 'Test path already exists' ].
-	[ dispatcher := CFabricDispatcher new
-			initializePath: (CCQuicRequest new
-					operation: 201;
-					yourself)
-			send: nil
-			receive: nil
-			capacity: 1
-			timeoutMillis: 500.
-	user := CUUser new
-			userIdentifier: 'editor-ada';
-			yourself.
-	gateway := BVCFabricGateway new
-			bind: {dispatcher}
-			verifyWith: [ :proof :id | user ].
-	login := [ :conn |
-		(gateway
-			execute: (CCQuicRequest new
-					operation: 101;
-					connectionIdentifier: conn;
-					body: (ByteArray new: 64 withAll: 97);
-					yourself)
-			using: nil) response second ].
-	logout := [ :conn |
-		(gateway
-			execute: (CCQuicRequest new
-					operation: 102;
-					connectionIdentifier: conn;
-					body: #[];
-					yourself)
-			using: nil) response second ].
-	grid := BVCArchitectPlanetGridTest new referenceGrid.
-	world := {'editor-ada'.
-			CFabricFirstPlanet device}.
-	partitions := Dictionary new.
-	profile definition services
-		do: [ :service | partitions at: service asString put: Dictionary new ].
-	devices := Dictionary new.
+	[ partitions := Dictionary new.
+	profile definition services do: [:each | partitions at: each asString put: Dictionary new].
+
+actor:='editor-grace'.
+device:=CFabricFirstPlanet device.
+world:={actor. device}.
+devices:=Dictionary new.
+id := '11111111111111111111111111111111'.
+root := STONJSON fromString:'{"format":8,"accessFormat":5,"players":{"editor-grace":{"issued":10,"kits":[["11111111111111111111111111111111","Beacon",1,false]]}},"devices":{},"cuts":[],"loose":{}}'.
+devices at:world put:{1. STONJSON toString:root. ''}.
+devices at:(world copyWith:#landformV2) put: CFabricLandform new.
+devices at:(world copyWith:#buildingsV1) put:CPlacedBlockStore new.
+view:=CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
+service := CFabricEditorService new bind: view session: session.
+placement:=STONJSON fromString:'{"definition":"Beacon","owner":"editor-grace","capacity":1,"globalAccess":0,"grants":{},"blocksOnly":false,"position":"X=0.000 Y=0.000 Z=132555.123","rotation":"X=0 Y=0 Z=0 W=1","grid":"planet","cell":[4,1325,1024,1024]}'.
+call := [:kit :rev | service planetReply: (STONJSON toString:{device. 'lease'. rev. '12345678901234567890123456789012'. 'place-beacon-v1'. {kit.placement.'Home'}}) utf8Encoded owner:actor session:session].
+self assert: (view hasPlotRecordFor:actor) not.
+result := call value:id value:1.
+record := view plotRecordFor:actor.
+self assert:record revision=1.
+    self assert: result second = 0.
+
+	self assert: result last = 0.
+	self assert: (files noneSatisfy: #exists).
 	(partitions at: 'inventory') at: CFabricEditorContract storeKey put: devices.
-	devices at: world put: #(0).
-	events := OrderedCollection new.
-	store := gateway
-			openPlots: BVCArchitectPlotStore new
-			profile: profile
-			partitions: partitions
-			world: world
-			grid: grid
-			clock: nil
-			create: true
-			active: [ true ]
-			receive: [ :id :event :details |
-				events
-					add: {id.
-							event} ].
-	plotFile := profile plotFile: (devices at: (world copyWith: #plotsV1)) second.
-	files := files
-			, {plotFile.
-					plotFile withExtension: 'previous'.
-					plotFile withExtension: 'pending'}.
-	store
-		write: [ :m |
-			m
-				found: 'a'
-				named: 'Base'
-				owner: 'editor-ada'
-				beacon: 'b'
-				at: grid coreAddress.
-			m
-				propose: (grid
-						addressAtFace: #px
-						course: 4
-						u: 0
-						v: 0)
-				found: 'j'
-				named: 'Hill'
-				beacon: 'j'
-				as: 'r'
-				by: 'jupiter-player'.
-			m submit: 'r' by: 'jupiter-player' ].
-	reopen := [ partitions := profile readCheckpoint.
-		devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
-		gateway := BVCFabricGateway new
-				bind: {dispatcher}
-				verifyWith: [ :proof :id | user ].
-		store := gateway
-				openPlots: BVCArchitectPlotStore new
-				profile: profile
-				partitions: partitions
-				world: world
-				grid: grid
-				clock: nil
-				create: false
-				active: [ true ]
-				receive: [ :id :event :details |
-					events
-						add: {id.
-								event} ] ].
-	self assert: (login value: 1) = 0.
-	self assert: (logout value: 1) = 0.
-	reopen value.
-	self assert: (login value: 2) = 0.
-	self assert: events size = 2.
-	self assert: events first last = events last last.
-	self assert: (gateway acknowledgePlotNotice: events last last on: 2).
-	self assert: (logout value: 2) = 0.
-	reopen value.
-	self assert: (login value: 3) = 0.
-	self assert: events size = 2.
-	self
-		assert: (store
-				write: [ :m |
-					m
-						respond: #approve
-						to: 'r'
-						by: 'editor-ada' ]) = #approved.
-	self assert: events last last = #('r' approved 'editor-ada').
-	reopen value.
-	self assert: (store read: [ :m | m statusOf: 'r' ]) = #approved.
-	^ events asArray ]
-		ensure: [ dispatcher ifNotNil: [ dispatcher close ].
-			files do: [ :f | f ensureDelete ] ]
+	profile checkpoint: partitions.
+	restored := (profile readCheckpoint at:'inventory') at: CFabricEditorContract storeKey.
+	self assert: (restored at:world) = (devices at:world).
+	self assert: ((restored at:(world copyWith:#plotsV1)) includesBeacon:id ownedBy:actor).
+	self assert: (restored at:(world copyWith:#plotsV1)) revision = 1.
+	(devices at:world) at:2 put:(STONJSON toString:root).
+	self should: [profile restorePlotsIn: partitions] raise: Error.
+	^ true ] ensure: [files do: [:f | f ensureDelete]]
 ]
 
-{ #category : 'examples' }
+{ #category : 'plotting' }
 BVCFabricExamples >> plotSurvey [
     <gtExample>
     <noTest>
-    | actor device world store grid session service call result |
+    | actor device world devices view store grid session service call result |
 actor := 'Jupiter'.
 device := CFabricFirstPlanet device.
 world := {actor. device}.
 grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
-store := BVCArchitectPlotStore new devices: Dictionary new world: world grid: grid clock: nil sessions: nil checkpoint: [true].
-store create.
-store apply: [:map |
+devices := Dictionary new at:world put:#(1); yourself.
+view := CFabricEditorStore new bind: CIInventorySnapshotStore new player:actor subject:actor devices:devices.
+store := CFabricPlotRecord new world: world grid: grid.
+    devices at: (world copyWith: #plotsV1) put: store.
+store apply: [:map :owner |
  map found: 'west' named: 'West' owner: actor beacon: 'one' at: (map surveyAddress: #(4 1325 800 800)).
- map found: 'east' named: 'East' owner: actor beacon: 'two' at: (map surveyAddress: #(4 1325 816 800))].
-session := {Dictionary new at: world put: 'lease'; at: store key put: store; yourself. Dictionary new}.
-service := CFabricEditorService new bind: nil session: session.
+ map found: 'east' named: 'East' owner: actor beacon: 'two' at: (map surveyAddress: #(4 1325 816 800))] by: actor grid:grid.
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
+service := CFabricEditorService new bind: view session: session.
 call := [:kind :rev :name :mode |
  service planetReply: (STONJSON toString: {device. 'lease'. rev. '12345678901234567890123456789012'. kind.
     {mode. #(4 1325 808 800). #(4 1325 816 800). name}}) utf8Encoded owner: actor session: session].
 result := call value: 'plot-survey-v1' value: 0 value: '' value: 'add'.
 
     self assert: (STONJSON fromString: result first utf8Decoded) third first = 'east'.
-    result := call value: 'plot-edit-v1' value: 2 value: 'east' value: 'add'.
+    result := call value: 'plot-edit-v1' value: 1 value: 'east' value: 'add'.
     self assert: (STONJSON fromString: result first utf8Decoded) third last size = 3.
-    self assert: (call value: 'plot-edit-v1' value: 2 value: 'east' value: 'add') second = 409.
-    result := call value: 'plot-edit-v1' value: 3 value: 'east' value: 'remove'.
+    self assert: (call value: 'plot-edit-v1' value: 1 value: 'east' value: 'add') second = 409.
+    result := call value: 'plot-edit-v1' value: 2 value: 'east' value: 'remove'.
     self assert: (STONJSON fromString: result first utf8Decoded) third last size = 2.
     session first removeKey: world.
     self assert: (call value: 'plot-survey-v1' value: 0 value: '' value: 'add') second = 409.
     ^ true
+]
+
+{ #category : 'examples' }
+BVCFabricExamples >> plotTransactions [
+	<gtExample>
+	| actor device world devices id root session placement inventory send prior receipt slot record payload |
+actor:='editor-grace'.
+device:=CFabricFirstPlanet device.
+world:={actor. device}.
+devices:=Dictionary new.
+id := '11111111111111111111111111111111'.
+root := STONJSON fromString:'{"format":8,"accessFormat":5,"players":{"editor-grace":{"issued":10,"kits":[["11111111111111111111111111111111","Beacon",1,false]]}},"devices":{},"cuts":[],"loose":{}}'.
+devices at:world put:{1. STONJSON toString:root. ''}.
+devices at:(world copyWith:#landformV2) put: CFabricLandform new.
+devices at:(world copyWith:#buildingsV1) put:CPlacedBlockStore new.
+
+session := {Dictionary new at: world put: 'lease'; yourself. Dictionary new}.
+
+placement:=STONJSON fromString:'{"definition":"Beacon","owner":"editor-grace","capacity":1,"globalAccess":0,"grants":{},"blocksOnly":false,"position":"X=0.000 Y=0.000 Z=132555.123","rotation":"X=0 Y=0 Z=0 W=1","grid":"planet","cell":[4,1325,1024,1024]}'.
+
+	slot := world copyWith: #plotsV1.
+	inventory := CFabricPlayerInventory new initializeEmpty: actor.
+	send := [:kind :version :args |
+		inventory editor: 124 bytes: (STONJSON toString:{device. 'lease'. version. id. kind. args}) utf8Encoded
+			subject: actor devices: devices session: session].
+	payload := {id. placement. 'Home'}.
+	prior := devices at: world.
+	"Force a receipt collision at saveStorage: after the map has accepted the change."
+	receipt := {1. id. 'place-beacon-v1'. payload}.
+	devices at: world put: {1. prior second. receipt}.
+	self assert: (send value:'place-beacon-v1' value:1 value:payload) first = 409.
+	self assert: (devices includesKey: slot) not.
+	self assert: (devices at:world) second = prior second.
+	devices at: world put: prior.
+	2 timesRepeat: [ self assert: (send value:'place-beacon-v1' value:1 value:payload) first = 0 ].
+	record := devices at:slot.
+	self assert: record revision = 1.
+	self assert: (record includesBeacon:id ownedBy:actor).
+	prior := devices at: world.
+	self assert: prior first = 2.
+	payload := {id. id. 1}.
+	receipt := {2. id. 'remove-beacon-v1'. payload}.
+	devices at: world put: {2. prior second. receipt}.
+	self assert: (send value:'remove-beacon-v1' value:2 value:payload) first = 409.
+	self assert: (record includesBeacon:id ownedBy:actor).
+	self assert: record revision = 1.
+	self assert: (devices at:world) second = prior second.
+	self assert: (devices at:(world copyWith:#manualDrops)) isEmpty.
+	devices at:world put:prior.
+	2 timesRepeat: [self assert: (send value:'remove-beacon-v1' value:2 value:payload) first = 0].
+	self assert: (devices at:world) first = 3.
+	self assert: (devices at:(world copyWith:#manualDrops)) size = 1.
+	self assert: record revision = 2.
+	self assert: (record includesBeacon:id ownedBy:actor) not.
+	^ true
 ]
 
 { #category : 'examples' }

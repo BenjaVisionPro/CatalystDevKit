@@ -96,81 +96,15 @@ BVCFabricTarget class >> targets [
 ]
 
 { #category : 'storage' }
-BVCFabricTarget >> bindPlots: store partitions: partitions world: world grid: grid clock: clock sessions: sessions create: create active: active [
-	"The editor profile records the generation once. Only the plot record rotates on subsequent mutations."
-
-	| devices key existing marker token records persist installed prior |
-	world second = CFabricFirstPlanet device
-		ifFalse: [ self error: 'Unknown plotting device' ].
-	devices := (partitions at: 'inventory') at: CFabricEditorContract storeKey.
-	(devices includesKey: world) ifFalse: [ self error: 'Unknown editor world' ].
-	key := world copyWith: #plotsV1.
-	existing := devices at: key ifAbsent: [ nil ].
-	create = (devices includesKey: key)
-		ifTrue: [ self error: 'Plot allocation mismatch' ].
-	marker := existing notNil and: [ existing first = #plotFileV1 ].
-	token := marker ifTrue: [ existing second ] ifFalse: [ UUID new asString36 ].
-	records := Dictionary new.
-	create
-		ifFalse: [ records
-				at: key
-				put: (marker ifTrue: [ self readPlots: token ] ifFalse: [ existing ]) ].
-	marker ifTrue: [ prior := records at: key ].
-	persist := [ active value ifFalse: [ self error: 'Editor stopped' ].
-		prior
-			ifNotNil: [ (self readPlots: token) = prior
-					ifFalse: [ self error: 'Stale plot checkpoint writer' ] ].
-		self checkpointPlots: (records at: key) token: token.
-		prior := records at: key ].
-	store
-		devices: records
-		world: world
-		grid: grid
-		clock: clock
-		sessions: sessions
-		checkpoint: persist.
-	create ifTrue: [ store create ] ifFalse: [ store recover ].
-	marker ifTrue: [ ^ store ].	"A validated legacy embedded graph migrates without changing its revision."
-	(create not and: [ (records at: key) == existing ]) ifTrue: [ persist value ].
-	installed := false.
-	devices
-		at: key
-		put: {#plotFileV1.
-				token}.
-	[ self checkpoint: partitions.
-	installed := true ]
-		ensure: [ installed
-				ifFalse: [ create
-						ifTrue: [ devices removeKey: key ]
-						ifFalse: [ devices at: key put: existing ] ] ].
-	^ store
-]
-
-{ #category : 'storage' }
 BVCFabricTarget >> checkpoint: partitions [
 	| snapshot |
 	snapshot := STON
 			toString: {self checkpointVersion.
 					name.
 					partitions}.
-	(STON fromString: snapshot) third keys asSet = partitions keys asSet
+	(STON reader on: snapshot readStream; allowComplexMapKeys: true; next) third keys asSet = partitions keys asSet
 		ifFalse: [ self error: 'Local snapshot did not round trip' ].
 	self rotateSnapshot: snapshot at: self storeFile
-]
-
-{ #category : 'storage' }
-BVCFabricTarget >> checkpointPlots: record token: token [
-	| text |
-	text := STON
-			toString: {#plotsV1.
-					name.
-					token.
-					record}.
-	text utf8Encoded size > self plotFileLimit
-		ifTrue: [ self error: 'Plot file exceeds GT checkpoint budget' ].
-	(STON fromString: text) fourth = record
-		ifFalse: [ self error: 'Plot checkpoint did not round trip' ].
-	self rotateSnapshot: text at: (self plotFile: token)
 ]
 
 { #category : 'storage' }
@@ -271,6 +205,20 @@ BVCFabricTarget >> host [
 		ifTrue: [ active ]
 ]
 
+{ #category : 'plotting' }
+BVCFabricTarget >> importPlots: value for: key [
+	| saved map |
+	saved := (value isArray and: [value size = 2 and: [value first = #plotFileV1]])
+		ifTrue: [self readPlots: value second] ifFalse: [value].
+	(saved isArray and: [saved size = 4 and: [
+		(#(1 2) includes: saved first) and: [saved second = key]]])
+		ifFalse: [self error: 'Invalid legacy plotting snapshot'].
+	map := STON reader on: saved fourth readStream; allowComplexMapKeys: true; next.
+	map class == BVCArchitectPlotMap ifFalse: [self error: 'Invalid plot map'].
+	saved first = 1 ifTrue: [map migrateGTSeconds].
+	^ CFabricPlotRecord new restoreWorld: key revision: saved third map: map
+]
+
 { #category : 'initialization' }
 BVCFabricTarget >> initializeFrom: settings [
 	| kind |
@@ -328,13 +276,6 @@ BVCFabricTarget >> plotFile: token [
 	^ self storeFile parent / (name , '.' , token , '.plots.ston')
 ]
 
-{ #category : 'storage' }
-BVCFabricTarget >> plotFileLimit [
-	"Escaped payload plus profile, version and world identity."
-
-	^ 1048576 + 4096
-]
-
 { #category : 'accessing' }
 BVCFabricTarget >> printOn: aStream [
 	aStream nextPutAll: name; nextPutAll: ' · '; nextPutAll: self kind
@@ -351,10 +292,11 @@ BVCFabricTarget >> readCheckpoint [
 	file := self storeFile.
 	previous := file withExtension: 'previous'.
 	file isFile ifFalse: [ previous isFile ifFalse: [ ^ nil ]. file := previous ].
-	saved := STON fromString: file contents.
+	saved := STON reader on: file contents readStream; allowComplexMapKeys: true; next.
 	(saved first = self checkpointVersion and: [ saved second = name and: [
 		saved third keys asSet = (self definition services collect: #asString) asSet ] ])
 		ifFalse: [ self error: 'Incompatible local Fabric checkpoint' ].
+	self restorePlotsIn: saved third.
 	^ saved third
 ]
 
@@ -367,9 +309,7 @@ BVCFabricTarget >> readPlots: token [
 				ifFalse: [ self error: 'Missing plot checkpoint' ].
 			file := file withExtension: 'previous' ].
 	file isFile ifFalse: [ self error: 'Missing plot checkpoint' ].
-	file size > self plotFileLimit
-		ifTrue: [ self error: 'Oversized plot checkpoint' ].
-	saved := STON fromString: file contents.
+	saved := STON reader on: file contents readStream; allowComplexMapKeys: true; next.
 	(saved size = 4
 		and: [ saved first = #plotsV1
 				and: [ saved second = name and: [ saved third = token ] ] ])
@@ -390,8 +330,34 @@ BVCFabricTarget >> refresh [
 ]
 
 { #category : 'storage' }
+BVCFabricTarget >> restorePlotsIn: partitions [
+	"Convert legacy data before exposing the world. Never write the source files."
+	| devices |
+	devices := (partitions at: 'inventory' ifAbsent: [ ^ self ])
+		at: CFabricEditorContract storeKey ifAbsent: [ ^ self ].
+	devices keys do: [ :slot |
+		(slot isArray and: [slot size = 3 and: [slot last = #plotsV1]]) ifTrue: [
+			| key record world map physical |
+			key := slot first: 2.
+			key second = CFabricFirstPlanet device ifFalse: [ self error: 'Invalid plot world' ].
+			world := devices at: key.
+			record := devices at: slot.
+			record class == CFabricPlotRecord ifFalse: [
+				record := self importPlots: record for: key ].
+			record requireWorld: key grid: CFabricFirstPlanet plotGrid.
+			map := record read: [:value | value].
+			map restoreIndex.
+			physical := ((STONJSON fromString: world second) at: 'devices')
+				select: [:device | (device at: 'definition' ifAbsent: [nil]) = 'Beacon'].
+			map checkBeaconDevices: (physical collect: [:device |
+				{device at: 'owner'. CFabricFirstPlanet beaconCoordinates: device}]).
+			record recover.
+			devices at: slot put: record ] ]
+]
+
+{ #category : 'storage' }
 BVCFabricTarget >> rotateSnapshot: snapshot at: destination [
-	"Keep the same pending and previous file protocol for the profile and its plot checkpoint."
+	"Keep the same pending and previous file protocol for the complete profile."
 
 	| file previous next |
 	file := destination copy.
