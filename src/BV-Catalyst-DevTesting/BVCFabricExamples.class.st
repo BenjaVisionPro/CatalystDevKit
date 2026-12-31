@@ -485,6 +485,84 @@ BVCFabricExamples >> plotCheckpointWidth: n applications: count [
 		loads asArray} ] ensure: [ files do: [ :f | f ensureDelete ] ]
 ]
 
+{ #category : 'plotting' }
+BVCFabricExamples >> plotEditPermissions [
+    <gtExample>
+    <noTest>
+    | actor device world devices grid writer view session service regions call allow entry id block check terrain mounted |
+    actor := 'editor-grace'.
+    device := CFabricFirstPlanet device.
+    world := {actor. device}.
+    devices := Dictionary new.
+    devices at: world put: {1. '{"format":8,"players":{"editor-grace":{}},"devices":{}}'. ''}.
+    devices at: (world copyWith: #landformV2) put: CFabricLandform new.
+    regions := CPlacedBlockStore new.
+    devices at: (world copyWith: #buildingsV1) put: regions.
+    grid := BVCArchitectPlanetGrid planet: 'FirstPlanet' version: 1 coreRadiusMeters: 1.
+    writer := BVCArchitectPlotStore new devices: devices world: world grid: grid clock: nil sessions: nil checkpoint: [true].
+    writer create.
+    writer apply: [ :map |
+        self assert: (map found: 'home' named: 'Home' owner: 'editor-ada' beacon: 'one'
+            at: (map surveyAddress: #(4 1327 899 1203))) isAllowed ].
+    view := CFabricEditorStore new bind: CIInventorySnapshotStore new player: actor subject: actor devices: devices.
+    view replaceRows: {
+        CIInventoryBuildingStackSummary stack: 'glass' definition: 'GlassPane' name: 'Glass' count: 3.
+        CIInventoryBuildingStackSummary stack: 'stone' definition: 'GraniteBlock' name: 'Stone' count: 3} forOwner: actor.
+    session := {Dictionary new at: world put: 'lease'; at: writer key put: writer; yourself. Dictionary new}.
+    service := CFabricEditorService new bind: view session: session.
+    allow := [ :action :rule | writer apply: [ :map |
+        self assert: (map setPermission: action for: actor to: rule in: 'home' by: 'editor-ada') isAllowed ] ].
+    call := [ :kind :args :revision |
+        (service planetReply: (STONJSON toString: {device. 'lease'. revision. '11111111111111111111111111111111'. kind. args})
+            utf8Encoded owner: actor session: session) last ].
+    "A one-slot window on the planet grid."
+    #( #(1326 1203) #(1328 1203) #(1327 1202) #(1327 1204) ) withIndexDo: [ :pair :index |
+        regions append: {{4. pair first. 899. pair second. 'GraniteBlock'. '0000000200000000000000000000000', index asString}}
+            definitions: Dictionary new fit: nil revision: 1 ].
+    id := '55555555555555555555555555555555'.
+    entry := {'glass'. 3. {4. 1327. 899. 1203. 'GlassPane'. id}. 0. 500. #(). 1}.
+    block := #('stone' 3 #(4 1327 900 1203 'GraniteBlock' '66666666666666666666666666666666')).
+    self assert: (call value: 'place' value: block value: 1) = 403.
+    self assert: (call value: 'place-batch-v1' value: {#('stone' 3 #(4 1327 920 1203 'GraniteBlock' '77777777777777777777777777777777')). block} value: 1) = 403.
+    allow value: #fixtures value: #allow.
+    self assert: (call value: 'place-pane-v1' value: entry value: 1) = 403.
+    allow value: #fixtures value: #deny.
+    allow value: #build value: #allow.
+    self assert: (call value: 'place-pane-v1' value: entry value: 1) = 403.
+    self assert: regions size = 4.
+    self assert: ((view allRowsForOwner: actor) allSatisfy: [ :row | row count = 3 ]).
+    self assert: (call value: 'place' value: block value: 1) = 0.
+    allow value: #fixtures value: #allow.
+    self assert: (call value: 'place-pane-v1' value: entry value: 2) = 0.
+    allow value: #build value: #deny.
+    self assert: (call value: 'place-pane-v1' value: entry value: 2) = 0.
+    self assert: regions size = 6.
+    self assert: ((view allRowsForOwner: actor) allSatisfy: [ :row | row count = 2 ]).
+    self assert: (service allowsEdit: 'cut-blocks-v1' data: {{id}} by: actor owner: actor regions: regions) not.
+    "A safe pose cannot authorize cleanup samples in Ada's area."
+    terrain := {'CL1/33/1024/12.5/X=0.000 Y=0.000 Z=0.000/X=0.000000000 Y=0.000000000 Z=0.000000000 W=1.000000000'.
+        { {'cut'. id. #(0 0 100 0 0 0 1 1 1 1). {#(#(-40 56 324 20) #(63 -1))}} }}.
+    check := [ :kind :data | service allowsEdit: kind data: data by: actor owner: actor regions: regions ].
+    self assert: (check value: 'landform' value: terrain) not.
+    allow value: #mine value: #allow.
+    self assert: (check value: 'landform' value: terrain).
+    self assert: (check value: 'landform' value: {'unknown'. terrain second}) not.
+    "Mounted sphere with a core slot. Its centre is on the planet, outside the planetary core."
+    mounted := #('stone' 2 #(0 0 0 0 'GraniteBlock' '88888888888888888888888888888888' '99999999999999999999999999999999')
+        #('planet' '' 'sphere' #(-157848285 227580459 1298286295 0 0 0 1000000000000) 0 0 0 false)).
+    self assert: (check value: 'place-grid-v1' value: mounted) not.
+    allow value: #build value: #allow.
+    self assert: (check value: 'place-grid-v1' value: mounted).
+    allow value: #build value: #deny.
+    writer read: [ :map | | pocket |
+        pocket := #('pocket-door-v1' 0 500 #(#(4 1327 899 1208)) #() 0).
+        self assert: (map allows: #fixtures by: actor at: (map surveyAddress: pocket fourth first)).
+        self assert: (regions allowsFit: pocket action: #fixtures by: actor plots: map) not ].
+    session first removeKey: writer key.
+    self assert: (service allowsEdit: 'place' data: block by: actor owner: actor regions: regions) not.
+    ^ true
+]
+
 { #category : 'examples' }
 BVCFabricExamples >> plotOnlineAnswers [
     <gtExample>
